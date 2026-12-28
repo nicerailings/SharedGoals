@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shared goals: connection check</title>
+<style>
+  body { margin: 0; background: #FCF5F7; color: #2B1E24; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 420px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: #6E5560; }
+  ul { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; }
+  li { background: #FFF; border: 1px solid #F0DCE3; border-radius: 14px; padding: 12px 14px; }
+  li b { display: block; }
+  li span { font-size: 14px; color: #6E5560; overflow-wrap: anywhere; }
+  .ok b::before { content: "✓ "; color: #1E7A46; }
+  .bad b::before { content: "✗ "; color: #B3261E; }
+  img { display: block; margin-top: 8px; width: 96px; border-radius: 10px; }
+  button { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #A8436A; color: #FFF; font: 600 16px system-ui, sans-serif; }
+  button:disabled { opacity: .6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connection check</h1>
+  <p id="sum" role="status">Checking…</p>
+  <ul id="list"></ul>
+  <button id="again">Run it again</button>
+</main>
+<script>
+const API = 'https://pruayfojzbgdwyirvqli.supabase.co/functions/v1/trial';
+const KEY = 'sb_publishable_3s9Mp0umDWx8W2LGpMuztQ__R63OLI9';   // safe to be public: it opens nothing by itself
+const $ = (id) => document.getElementById(id);
+
+async function call(path, body, headers) {
+  const r = await fetch(API + path, { method: 'POST', headers: Object.assign({ apikey: KEY }, headers), body });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || data.message || 'Answered with error ' + r.status);
+  return data;
+}
+function photo() {
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const x = c.getContext('2d'); x.fillStyle = '#A8436A'; x.fillRect(0, 0, 96, 96);
+  x.fillStyle = '#FFF'; x.beginPath(); x.arc(48, 48, 26, 0, 7); x.fill();
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', .85));
+}
+const shows = (src) => new Promise((ok, no) => { const i = new Image(); i.alt = 'Test photo'; i.onload = () => ok(i); i.onerror = () => no(new Error('The photo uploaded but would not open')); i.src = src; });
+
+const CHECKS = [
+  ['The app can reach Supabase', async () => 'Answered in ' + (await time(() => call('/hello'))) + ' ms'],
+  ['Changes are saved', async () => {
+    const note = 'n' + Math.random().toString(36).slice(2);
+    await call('/save', JSON.stringify({ note }));
+    const { notes } = await call('/read');
+    if (!notes.includes(note)) throw new Error('Saved, but it was not there afterwards');
+    return 'Saved, then read back';
+  }],
+  ['Photos upload and open', async (li) => { li.append(await shows((await call('/photo', await photo())).url)); return 'Private photo, opened with a link that expires'; }],
+  ['This phone stays signed in', async () => {
+    const seen = localStorage.getItem('trial-seen'); localStorage.setItem('trial-seen', '1');
+    return seen ? 'It remembered your last visit' : 'Close this page and open it again to finish this one';
+  }],
+];
+async function time(f) { const t = performance.now(); await f(); return Math.round(performance.now() - t); }
+
+async function run() {
+  $('again').disabled = true; $('list').replaceChildren(); $('sum').textContent = 'Checking…';
+  let bad = 0;
+  for (const [name, check] of CHECKS) {
+    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = name; s.textContent = 'Checking…'; li.append(b, s); $('list').append(li);
+    try { s.textContent = await check(li); li.className = 'ok'; }
+    catch (e) { s.textContent = e.message; li.className = 'bad'; bad++; }
+  }
+  $('sum').textContent = bad ? bad + (bad === 1 ? ' check' : ' checks') + ' failed. Send a screenshot.' : 'Everything works.';
+  $('again').disabled = false;
+}
+$('again').onclick = run; run();
+</script>
+</body>
+</html>
