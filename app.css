@@ -1,0 +1,16 @@
+html, body { margin: 0; height: 100%; background: #F3E4EA; overscroll-behavior: none; }
+#app { height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; }
+/* Long words wrap instead of pushing things off the screen. */
+.screen { width: 100%; max-width: 480px; height: 100%; overflow-wrap: anywhere; }
+@media (min-width: 520px) and (min-height: 600px) {
+  .screen { max-width: 420px; max-height: 900px; border-radius: 28px; box-shadow: 0 12px 48px rgba(43, 30, 36, 0.14); }
+}
+/* Lists show one or two lines of long text; opening the item shows it all. */
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.two-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.whole { white-space: nowrap; flex-shrink: 0; }
+input, textarea, select, button { -webkit-tap-highlight-color: transparent; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: #A8436A !important; box-shadow: 0 0 0 3px rgba(168, 67, 106, 0.16); }
+button:focus { outline: none; }
+button:focus-visible { outline: 2px solid #A8436A; outline-offset: 2px; }
+input::placeholder, textarea::placeholder { color: #B9A2AD; }
