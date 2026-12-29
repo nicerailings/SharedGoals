@@ -14,7 +14,9 @@
   window.addEventListener('online', () => app.flush());
   for (const n of ['pointerdown', 'keydown', 'focus']) window.addEventListener(n, () => { app._touched = Date.now(); }, { capture: true, passive: true });
   app._touched = Date.now();
-  setInterval(() => app.tick(), 3000);
+  setInterval(() => { app.tick(); app.checkVersion().catch(() => {}); }, 3000);
+  // After the phone's keyboard closes, put the page back where it was.
+  document.addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) window.scrollTo(0, 0); }, 50));
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', async (e) => { if (!e.data || !e.data.open || !app.state.user) return; await app.refresh(); app.openNotif(e.data.open); });
 
   // The phone's back button closes a sheet or goes back a screen.

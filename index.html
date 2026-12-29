@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FCF5F7">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="fonts/fonts.css?v=2">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <div id="app"></div>
@@ -477,10 +477,10 @@
       <sc-if value="{{f.isCount}}">
         <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; flex-shrink: 0">
           <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0">Target
-            <input type="text" inputmode="numeric" value="{{f.target}}" onChange="{{f.setTarget}}" placeholder="10" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
+            <input type="text" inputmode="numeric" value="{{f.target}}" onChange="{{f.setTarget}}" placeholder="10" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
           </label>
           <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0">Counting
-            <input type="text" value="{{f.countUnit}}" onChange="{{f.setCountUnit}}" placeholder="books" maxlength="20" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
+            <input type="text" value="{{f.countUnit}}" onChange="{{f.setCountUnit}}" placeholder="books" maxlength="20" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
           </label>
         </div>
       </sc-if>
@@ -493,14 +493,14 @@
             </sc-for>
           </div>
           <sc-if value="{{f.isOther}}">
-            <input type="text" value="{{f.customUnit}}" onChange="{{f.setCustomUnit}}" disabled="{{f.unitLocked}}" aria-label="Unit" placeholder="Unit, e.g. metres" maxlength="16" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24">
+            <input type="text" value="{{f.customUnit}}" onChange="{{f.setCustomUnit}}" disabled="{{f.unitLocked}}" aria-label="Unit" placeholder="Unit, e.g. metres" maxlength="16" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24">
           </sc-if>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
             <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0">Now
-              <input type="text" inputmode="{{f.numMode}}" value="{{f.start}}" onChange="{{f.setStart}}" placeholder="{{f.startPh}}" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
+              <input type="text" inputmode="{{f.numMode}}" value="{{f.start}}" onChange="{{f.setStart}}" placeholder="{{f.startPh}}" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
             </label>
             <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0">Target
-              <input type="text" inputmode="{{f.numMode}}" value="{{f.target}}" onChange="{{f.setTarget}}" placeholder="{{f.targetPh}}" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
+              <input type="text" inputmode="{{f.numMode}}" value="{{f.target}}" onChange="{{f.setTarget}}" placeholder="{{f.targetPh}}" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; width: 100%; min-width: 0; box-sizing: border-box">
             </label>
           </div>
           <sc-if value="{{f.hasDirection}}"><span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: #7A2D4C; background: #F8E3EB; padding: 4px 10px; border-radius: 12px">{{f.direction}}</span></sc-if>
@@ -516,7 +516,7 @@
             </sc-for>
           </div>
           <sc-if value="{{f.isTrackOther}}">
-            <input type="text" value="{{f.customUnit}}" onChange="{{f.setCustomUnit}}" disabled="{{f.unitLocked}}" aria-label="Unit" placeholder="Unit, e.g. km" maxlength="16" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0">
+            <input type="text" value="{{f.customUnit}}" onChange="{{f.setCustomUnit}}" disabled="{{f.unitLocked}}" aria-label="Unit" placeholder="Unit, e.g. km" maxlength="16" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0">
           </sc-if>
         </div>
       </sc-if>
@@ -531,7 +531,7 @@
           </button>
           <sc-if value="{{f.dueSec.open}}">
             <div style="padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 10px">
-              <input type="date" value="{{f.due}}" onChange="{{f.setDue}}" min="{{today}}" aria-label="Finish by" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; width: 100%">
+              <input type="date" value="{{f.due}}" onChange="{{f.setDue}}" min="{{today}}" aria-label="Finish by" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; width: 100%">
               <sc-if value="{{f.hasDue}}"><button onClick="{{f.clearDue}}" style="align-self: flex-start; height: 32px; border: none; background: none; padding: 0; color: #A8436A; font: 600 13px Inter, sans-serif; cursor: pointer">No deadline</button></sc-if>
             </div>
           </sc-if>
@@ -555,7 +555,7 @@
                   <button onClick="{{f.incTimes}}" aria-label="More times" style="width: 40px; height: 40px; border-radius: 20px; border: 1px solid #E7CCD7; background: #FFFFFF; color: #2B1E24; font: 600 20px Inter, sans-serif; cursor: pointer">+</button>
                 </div>
               </sc-if>
-              <sc-if value="{{f.planOn}}"><input type="text" value="{{f.planText}}" onChange="{{f.setPlanText}}" aria-label="What will you do each time?" placeholder="{{f.planPh}}" maxlength="40" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box"></sc-if>
+              <sc-if value="{{f.planOn}}"><input type="text" value="{{f.planText}}" onChange="{{f.setPlanText}}" aria-label="What will you do each time?" placeholder="{{f.planPh}}" maxlength="40" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box"></sc-if>
             </div>
           </sc-if>
         </div>
@@ -570,8 +570,8 @@
             <div style="padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 10px">
               <sc-for list="{{f.ms}}" as="m">
                 <div style="display: flex; gap: 6px; align-items: center">
-                  <input type="text" value="{{m.raw}}" onChange="{{m.setRaw}}" aria-label="{{m.aria}}" placeholder="{{f.msPh}}" maxlength="40" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; flex: 1">
-                  <input type="date" value="{{m.due}}" onChange="{{m.setDue}}" aria-label="{{m.dueAria}}" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; width: 128px; flex-shrink: 0; padding: 0 6px; font-size: 13px">
+                  <input type="text" value="{{m.raw}}" onChange="{{m.setRaw}}" aria-label="{{m.aria}}" placeholder="{{f.msPh}}" maxlength="40" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; flex: 1">
+                  <input type="date" value="{{m.due}}" onChange="{{m.setDue}}" aria-label="{{m.dueAria}}" style="height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0; box-sizing: border-box; width: 142px; flex-shrink: 0; padding: 0 6px; font-size: 16px">
                   <button onClick="{{m.remove}}" aria-label="{{m.removeAria}}" style="flex-shrink: 0; width: 30px; height: 44px; border: none; background: none; color: #6E5560; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </div>
               </sc-for>
@@ -841,7 +841,7 @@
         <span style="font-size: 13px; font-weight: 600">Tasks</span>
         <sc-for list="{{cf.items}}" as="it">
           <div style="display: flex; gap: 6px; align-items: center">
-            <input type="text" value="{{it.title}}" onChange="{{it.setTitle}}" aria-label="{{it.aria}}" placeholder="{{it.placeholder}}" maxlength="50" style="flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24">
+            <input type="text" value="{{it.title}}" onChange="{{it.setTitle}}" aria-label="{{it.aria}}" placeholder="{{it.placeholder}}" maxlength="50" style="flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24">
             <button onClick="{{it.toggleCadence}}" aria-label="{{it.cadenceAria}}" style="flex-shrink: 0; width: 72px; height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; color: #2B1E24; font: 600 13px Inter, sans-serif; cursor: pointer">{{it.cadence}}</button>
             <sc-if value="{{it.canRemove}}"><button onClick="{{it.remove}}" aria-label="{{it.removeAria}}" style="flex-shrink: 0; width: 36px; height: 44px; border: none; background: none; color: #6E5560; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></sc-if>
           </div>
@@ -866,7 +866,7 @@
       </div>
       <div style="background: #FFFFFF; border: 1px solid #F0DCE3; border-radius: 14px; padding: 0 14px; display: flex; flex-direction: column; flex-shrink: 0">
         <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid #F6E8ED; font-size: 14px; font-weight: 600"><span style="flex-shrink: 0">Starts</span>
-          <input type="date" value="{{cf.start}}" onChange="{{cf.setStart}}" min="{{today}}" disabled="{{cf.startLocked}}" style="min-width: 0; max-width: 60%; height: 40px; border-radius: 10px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 10px; font: 400 14px Inter, sans-serif; color: #2B1E24; box-sizing: border-box"></label>
+          <input type="date" value="{{cf.start}}" onChange="{{cf.setStart}}" min="{{today}}" disabled="{{cf.startLocked}}" style="min-width: 0; max-width: 60%; height: 40px; border-radius: 10px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 10px; font: 400 16px Inter, sans-serif; color: #2B1E24; box-sizing: border-box"></label>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 14px; font-weight: 600"><span>Photo proof required</span>
           <button role="switch" aria-checked="{{cf.proofOn}}" aria-label="Photo proof required" onClick="{{cf.flipProof}}" style="width: 52px; height: 32px; border-radius: 16px; border: none; background: {{cf.proofTrack}}; padding: 3px; display: flex; justify-content: {{cf.proofSide}}; cursor: pointer; flex-shrink: 0"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25)"></span></button></div>
       </div>
@@ -1103,11 +1103,11 @@
             <label style="position: relative; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #E7CCD7; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: #A8436A; cursor: pointer">Change photo<input type="file" accept="image/*" onChange="{{st.onPhoto}}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden"></label>
             <sc-if value="{{meAv.hasPhoto}}"><button onClick="{{st.removePhoto}}" style="height: 40px; border: none; background: none; color: #6E5560; font: 500 14px Inter, sans-serif; cursor: pointer">Remove</button></sc-if>
           </div>
-          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Name<input type="text" value="{{st.name}}" onChange="{{st.setName}}" maxlength="40" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Name<input type="text" value="{{st.name}}" onChange="{{st.setName}}" maxlength="40" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24"></label>
           <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Username
-            <span style="display: flex; align-items: center; height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 15px Inter, sans-serif"><span style="color: #6E5560">@</span><input type="text" value="{{st.username}}" onChange="{{st.setUsername}}" maxlength="24" style="flex: 1; min-width: 0; border: none; outline-offset: 2px; font: 400 15px Inter, sans-serif; color: #2B1E24; background: transparent; padding: 0 0 0 2px; height: 40px"></span>
+            <span style="display: flex; align-items: center; height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 15px Inter, sans-serif"><span style="color: #6E5560">@</span><input type="text" value="{{st.username}}" onChange="{{st.setUsername}}" maxlength="24" style="flex: 1; min-width: 0; border: none; outline-offset: 2px; font: 400 16px Inter, sans-serif; color: #2B1E24; background: transparent; padding: 0 0 0 2px; height: 40px"></span>
           </label>
-          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Bio<input type="text" value="{{st.bio}}" onChange="{{st.setBio}}" maxlength="80" placeholder="What are you working towards?" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 15px Inter, sans-serif; color: #2B1E24"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Bio<input type="text" value="{{st.bio}}" onChange="{{st.setBio}}" maxlength="80" placeholder="What are you working towards?" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24"></label>
         </div>
       </section>
       <sc-for list="{{st.sections}}" as="sec">
@@ -1128,7 +1128,7 @@
                   </div>
                 </sc-if>
                 <sc-if value="{{r.isTime}}">
-                  <input type="time" value="{{r.value}}" onChange="{{r.set}}" aria-label="{{r.label}}" style="height: 36px; border-radius: 8px; border: 1px solid #E7CCD7; padding: 0 8px; font: 400 14px Inter, sans-serif; color: #2B1E24">
+                  <input type="time" value="{{r.value}}" onChange="{{r.set}}" aria-label="{{r.label}}" style="height: 36px; border-radius: 8px; border: 1px solid #E7CCD7; padding: 0 8px; font: 400 16px Inter, sans-serif; color: #2B1E24">
                 </sc-if>
               </div>
             </sc-for>
@@ -1153,7 +1153,7 @@
               <div style="display: flex; flex-direction: column; gap: 8px; padding: 4px 0 12px">
                 <span style="font-size: 13px; color: #6E5560">{{st.linkNote}}</span>
                 <div style="display: flex; gap: 8px">
-                  <input type="text" readonly value="{{st.link}}" aria-label="Link to send" style="flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FCF5F7; padding: 0 12px; font: 400 13px Inter, sans-serif; color: #2B1E24">
+                  <input type="text" readonly value="{{st.link}}" aria-label="Link to send" style="flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FCF5F7; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #2B1E24">
                   <button onClick="{{st.share}}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: none; background: #A8436A; color: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer; flex-shrink: 0">{{st.shareLabel}}</button>
                 </div>
               </div>
@@ -1165,6 +1165,18 @@
         <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #6E5560">Account</h2>
         <div style="background: #FFFFFF; border: 1px solid #F0DCE3; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden">
           <button onClick="{{st.signOut}}" style="height: 52px; padding: 0 16px; border: none; background: none; text-align: left; font: 600 15px Inter, sans-serif; color: #B3261E; cursor: pointer">Sign out</button>
+          <sc-if value="{{st.leaveClosed}}"><button onClick="{{st.leaveOpen}}" style="height: 52px; padding: 0 16px; border: none; border-top: 1px solid #F6E8ED; background: none; text-align: left; font: 600 15px Inter, sans-serif; color: #B3261E; cursor: pointer">Delete account</button></sc-if>
+          <sc-if value="{{st.leaving}}">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 1px solid #F6E8ED">
+              <span style="font-size: 14px; line-height: 1.5">{{st.leaveNote}}</span>
+              <input type="password" autocomplete="current-password" maxlength="200" aria-label="Your passcode" placeholder="Your passcode" value="{{st.leavePass}}" onChange="{{st.setLeavePass}}" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0">
+              <span role="alert" style="min-height: 16px; font-size: 12px; font-weight: 600; color: #B3261E">{{st.leaveError}}</span>
+              <div style="display: flex; gap: 8px">
+                <button onClick="{{st.leaveClose}}" style="flex: 1; height: 48px; border-radius: 24px; border: 1px solid #E7CCD7; background: #FFFFFF; color: #2B1E24; font: 600 15px Inter, sans-serif; cursor: pointer">Cancel</button>
+                <button onClick="{{st.leaveGo}}" style="flex: 1; height: 48px; border-radius: 24px; border: none; background: #B3261E; color: #FFFFFF; font: 600 15px Inter, sans-serif; cursor: pointer">Delete for good</button>
+              </div>
+            </div>
+          </sc-if>
         </div>
       </section>
     </div>
@@ -1284,7 +1296,7 @@
                 <button onClick="{{lg.removePhoto}}" style="position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 12px; border-radius: 16px; border: none; background: rgba(28, 28, 30, 0.75); color: #FFFFFF; font: 600 12px Inter, sans-serif; cursor: pointer">Remove</button>
               </div>
             </sc-if>
-            <input type="text" value="{{lg.note}}" onChange="{{lg.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24">
+            <input type="text" value="{{lg.note}}" onChange="{{lg.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24">
             <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="color: #6E5560">{{lg.shareText}}</span><span role="alert" style="color: #B3261E; font-weight: 600">{{lg.error}}</span></div>
             <button onClick="{{lg.save}}" style="height: 52px; border-radius: 26px; border: none; background: {{sh.color}}; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer">{{lg.saveLabel}}</button>
           </div>
@@ -1325,7 +1337,7 @@
                 <button onClick="{{ev.removePhoto}}" style="position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 12px; border-radius: 16px; border: none; background: rgba(28, 28, 30, 0.75); color: #FFFFFF; font: 600 12px Inter, sans-serif; cursor: pointer">Remove</button>
               </div>
             </sc-if>
-            <input type="text" value="{{ev.note}}" onChange="{{ev.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0">
+            <input type="text" value="{{ev.note}}" onChange="{{ev.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0">
             <span role="alert" style="min-height: 16px; font-size: 12px; font-weight: 600; color: #B3261E">{{ev.error}}</span>
             <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
               <button onClick="{{ev.del}}" style="height: 52px; border-radius: 26px; border: 1px solid #B3261E; background: {{ev.delBg}}; color: {{ev.delFg}}; font: 600 15px Inter, sans-serif; cursor: pointer">{{ev.delLabel}}</button>
@@ -1369,7 +1381,7 @@
                 <button onClick="{{cl.removePhoto}}" style="position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 12px; border-radius: 16px; border: none; background: rgba(43, 30, 36, 0.75); color: #FFFFFF; font: 600 12px Inter, sans-serif; cursor: pointer">Remove</button>
               </div>
             </sc-if>
-            <input type="text" value="{{cl.note}}" onChange="{{cl.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24; min-width: 0">
+            <input type="text" value="{{cl.note}}" onChange="{{cl.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0">
             <span role="alert" style="min-height: 16px; font-size: 12px; font-weight: 600; color: #B3261E">{{cl.error}}</span>
             <button onClick="{{cl.save}}" style="height: 52px; border-radius: 26px; border: none; background: {{sh.color}}; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer">Tick it off</button>
           </div>
@@ -1447,7 +1459,7 @@
             <sc-if value="{{cm.empty}}"><span style="font-size: 14px; color: #6E5560">Be the first to comment.</span></sc-if>
             </div>
             <div style="display: flex; gap: 8px; flex-shrink: 0">
-              <input type="text" value="{{cm.text}}" onChange="{{cm.setText}}" onKeyDown="{{cm.onKey}}" aria-label="Write a comment" placeholder="Write a comment" maxlength="200" style="flex: 1; min-width: 0; height: 48px; border-radius: 24px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 16px; font: 400 15px Inter, sans-serif; color: #2B1E24">
+              <input type="text" value="{{cm.text}}" onChange="{{cm.setText}}" onKeyDown="{{cm.onKey}}" aria-label="Write a comment" placeholder="Write a comment" maxlength="200" style="flex: 1; min-width: 0; height: 48px; border-radius: 24px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 16px; font: 400 16px Inter, sans-serif; color: #2B1E24">
               <button onClick="{{cm.send}}" disabled="{{cm.sendDisabled}}" style="height: 48px; padding: 0 18px; border-radius: 24px; border: none; background: {{cm.sendBg}}; color: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">Send</button>
             </div>
           </div>
@@ -1489,14 +1501,14 @@
 
         <sc-if value="{{sh.isTask}}">
           <div style="display: flex; flex-direction: column; gap: 14px">
-            <input type="text" value="{{tk.title}}" onChange="{{tk.setTitle}}" aria-label="Task" placeholder="What needs doing?" maxlength="60" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 15px Inter, sans-serif; color: #2B1E24">
+            <input type="text" value="{{tk.title}}" onChange="{{tk.setTitle}}" aria-label="Task" placeholder="What needs doing?" maxlength="60" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24">
             <div style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 162px; overflow-y: auto; flex-shrink: 0">
               <sc-for list="{{tk.goals}}" as="tg">
                 <button onClick="{{tg.pick}}" aria-pressed="{{tg.on}}" style="height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid {{tg.border}}; background: {{tg.bg}}; color: #2B1E24; display: flex; align-items: center; gap: 6px; font: 500 13px Inter, sans-serif; cursor: pointer"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{tg.dot}}; flex-shrink: 0"></span><span class="one-line" style="max-width: 220px">{{tg.label}}</span></button>
               </sc-for>
             </div>
             <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600">Day
-              <input type="date" value="{{tk.date}}" onChange="{{tk.setDate}}" min="{{taskMin}}" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 10px; font: 400 14px Inter, sans-serif; color: #2B1E24">
+              <input type="date" value="{{tk.date}}" onChange="{{tk.setDate}}" min="{{taskMin}}" style="height: 44px; border-radius: 10px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 10px; font: 400 16px Inter, sans-serif; color: #2B1E24">
             </label>
             <span role="alert" style="min-height: 16px; font-size: 12px; font-weight: 600; color: #B3261E">{{tk.error}}</span>
             <button onClick="{{tk.save}}" style="height: 52px; border-radius: 26px; border: none; background: #A8436A; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer">Add task</button>
@@ -1577,10 +1589,10 @@
   </div>
 </div>
 </template>
-<script src="config.js"></script>
-<script src="render.js"></script>
-<script src="live.js"></script>
-<script src="app.js"></script>
-<script src="start.js"></script>
+<script src="config.js?v=2"></script>
+<script src="render.js?v=2"></script>
+<script src="live.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="start.js?v=2"></script>
 </body>
 </html>

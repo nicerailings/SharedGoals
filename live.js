@@ -25,7 +25,7 @@ class Live {
   blankState() {
     const settings = { goalsVis: 'Friends', photosVis: 'Friends', cheers: true, updates: true, sharedAct: true, remind: true, time: '08:00', weight: 'kg', dist: 'km' };
     return {
-      user: null, push: false, link: null, removing: null, friends: {}, stack: [{ s: 'loading' }], sheet: null, toast: null,
+      user: null, push: false, link: null, removing: null, leaving: null, friends: {}, stack: [{ s: 'loading' }], sheet: null, toast: null,
       me: { name: '', username: '', bio: '', photo: null }, settings, goals: [], invites: [], posts: [], tasks: [], challenges: [], notifs: [],
       goalFilter: 'Active', historyLimit: 10, todo: { view: 'Day', day: null }, form: this.blankForm(settings.goalsVis, {}),
       log: this.blankLog(), entryForm: { count: 1, value: '', note: '', photo: null, error: '', confirmDelete: false }, comment: '', taskForm: { title: '', goalId: null, day: 0, error: '' },
@@ -183,6 +183,7 @@ class Live {
       if (this.queue.length) this.flush(); else this.load(r.state);
     } catch (e) {
       this.sending = 0;
+      if (e.status === 401 && this._leaving) return;
       if (e.status === 401) { this.toLogin('Sign in again to save your changes'); return; }
       if (e.status === 409) { location.reload(); return; }
       if (!this._offline) this.toast('Can’t save right now. It’ll retry');
@@ -196,7 +197,7 @@ class Live {
       const n = this._loads, r = await api('state', { rev: Date.now() - (this._full || 0) > 12 * 3600000 ? -1 : this.rev });   // photo links need renewing now and then
       if (n !== this._loads) return;                     // a slow reply, older than what's on screen now
       if (r.state && this.state.user && r.state.user.id === this.state.user.id) this.load(r.state);
-    } catch (e) { if (e.status === 401) this.toLogin('You’ve been signed out'); }
+    } catch (e) { if (e.status === 401 && this.state.user && !this._leaving) this.toLogin('You’ve been signed out'); }
   }
 
   /* ---------- receiving ---------- */
@@ -315,6 +316,39 @@ class Live {
       if (sub) sub.unsubscribe().catch(() => {});
       this.toLogin();
     } catch (e) { this.toast('Can’t sign out while offline'); }
+  }
+
+  async deleteAccount() {
+    const L = this.state.leaving;
+    if (!L || this._busy) return;
+    if (!L.pass) { this.setState({ leaving: { pass: '', error: 'Enter your passcode' } }); return; }
+    const id = this.state.user.id;
+    this._busy = this._leaving = true;                    // the regular checks may find the account gone before the reply arrives
+    try {
+      await api('leave', { pass: L.pass });
+      try { localStorage.removeItem('sharedgoals-unsent-' + id); } catch (x) { /* nothing saved */ }
+      this.pushSub().then((sub) => sub && sub.unsubscribe()).catch(() => {});
+      this.state.user = null;
+      this.state.login.login = '';
+      this.toLogin('Your account was deleted');
+    } catch (e) { this.setState({ leaving: { pass: '', error: e.status ? e.message : 'Can’t connect. Try again' } }); }
+    this._busy = this._leaving = false;
+  }
+
+  /* ---------- updates ---------- */
+  // Home Screen apps can stay open for days, so look for a new version now and then and reload when nothing is being typed.
+  async checkVersion() {
+    const at = Date.now(), el = document.activeElement;
+    if (at - (this._looked || 0) > 600000) {
+      this._looked = at;
+      try { const m = /VERSION = '(\d+)'/.exec(await (await fetch('config.js?t=' + at, { cache: 'no-store' })).text()); if (m) this._newest = m[1]; } catch (e) { return; }
+    }
+    if (!this._newest || this._newest === VERSION || document.hidden) return;
+    const s = this.state;
+    if (s.sheet || s.celebrate || s.leaving || s.stack.length > 1 || !['goals', 'feed', 'todo'].includes(s.stack[0].s) || this.queue.length || this.sending || (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName))) return;
+    if (at - Number(sessionStorage.getItem('sharedgoals-updated') || 0) < 600000) return;      // GitHub can take a few minutes to catch up
+    sessionStorage.setItem('sharedgoals-updated', String(at));
+    location.reload();
   }
 
   /* ---------- people (for whoever runs the app) ---------- */
