@@ -22,3 +22,5 @@ input[type="date"], input[type="time"] { max-width: 100%; }
   input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
   input::-webkit-date-and-time-value { text-align: left; margin: 0; min-width: 0; }
 }
+.numbox input:focus { box-shadow: none; }
+.numbox:focus-within { border-color: #A8436A !important; box-shadow: 0 0 0 3px rgba(168, 67, 106, 0.16); }

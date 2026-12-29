@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts/fonts.css?v=2">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="fonts/fonts.css?v=4">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <div id="app"></div>
@@ -694,9 +694,10 @@
               </div>
               <sc-for list="{{ch.items}}" as="t">
                 <div style="background: #FFFFFF; border: 1px solid #F0DCE3; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 12px">
-                  <button onClick="{{t.toggle}}" role="checkbox" aria-checked="{{t.checked}}" aria-label="{{t.aria}}" style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 15px; border: 2px solid {{t.boxBorder}}; background: {{t.boxBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg></button>
+                  <sc-if value="{{t.isTick}}"><button onClick="{{t.toggle}}" role="checkbox" aria-checked="{{t.checked}}" aria-label="{{t.aria}}" style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 15px; border: 2px solid {{t.boxBorder}}; background: {{t.boxBg}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg></button></sc-if>
                   <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">{{t.title}}</span><span style="font-size: 12px; color: #6E5560">{{t.sub}}</span></div>
                   <sc-if value="{{t.hasThumb}}"><img src="{{t.thumb}}" alt="" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0"></sc-if>
+                  <sc-if value="{{t.isAdd}}"><button onClick="{{t.toggle}}" aria-label="{{t.aria}}" style="height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid {{t.color}}; background: {{t.addBg}}; color: {{t.addFg}}; font: 600 14px Inter, sans-serif; cursor: pointer; flex-shrink: 0">{{t.addLabel}}</button></sc-if>
                 </div>
               </sc-for>
             </div>
@@ -726,12 +727,13 @@
               </div>
               <sc-if value="{{ch.showDays}}">
                 <div style="display: flex; flex-direction: column; gap: 8px">
+                  <sc-if value="{{ch.noDays}}"><div style="padding: 14px; border: 1.5px dashed #E7CCD7; border-radius: 14px; text-align: center; font-size: 13px; color: #6E5560">{{ch.noDaysText}}</div></sc-if>
                   <sc-for list="{{ch.days}}" as="dy">
                     <div style="background: #FFFFFF; border: 1px solid #F0DCE3; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 12px">
                       <div style="width: 44px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-size: 11px; font-weight: 600; color: #6E5560">{{dy.wd}}</span><span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 700; line-height: 1.1">{{dy.dn}}</span><span style="font-size: 10px; color: #6E5560">{{dy.mon}}</span></div>
                       <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
                         <span style="font-size: 13px; font-weight: 600; color: {{dy.statusColor}}">{{dy.status}}</span>
-                        <sc-if value="{{dy.canFix}}"><button onClick="{{dy.fix}}" style="align-self: flex-start; height: 24px; border: none; background: none; padding: 0; color: #A8436A; font: 600 12px Inter, sans-serif; cursor: pointer">Catch up this day</button></sc-if>
+                        <sc-if value="{{dy.canFix}}"><button onClick="{{dy.fix}}" style="align-self: flex-start; height: 24px; border: none; background: none; padding: 0; color: #A8436A; font: 600 12px Inter, sans-serif; cursor: pointer">{{dy.fixLabel}}</button></sc-if>
                         <div style="display: flex; gap: 4px">
                           <sc-for list="{{dy.dots}}" as="dt"><span title="{{dt.title}}" style="width: 10px; height: 10px; border-radius: 5px; background: {{dt.bg}}"></span></sc-for>
                         </div>
@@ -838,6 +840,19 @@
         <input type="text" value="{{cf.title}}" onChange="{{cf.setTitle}}" aria-label="Challenge name" placeholder="Name your challenge" maxlength="50" style="flex: 1; min-width: 0; height: 52px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 600 17px Inter, sans-serif; color: #2B1E24">
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
+        <span style="font-size: 13px; font-weight: 600">Scoring</span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #F3E4EA; padding: 4px; border-radius: 14px">
+          <sc-for list="{{cf.modes}}" as="md"><button onClick="{{md.pick}}" aria-pressed="{{md.on}}" disabled="{{md.disabled}}" style="height: 40px; border: none; border-radius: 10px; background: {{md.bg}}; color: {{md.fg}}; font: 600 13px Inter, sans-serif; padding: 0 2px; cursor: pointer">{{md.label}}</button></sc-for>
+        </div>
+        <span style="font-size: 12px; color: #6E5560">{{cf.modeHelp}}</span>
+      </div>
+      <sc-if value="{{cf.isSingle}}">
+        <label style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; font-size: 13px; font-weight: 600">{{cf.whatLabel}}
+          <input type="text" value="{{cf.what}}" onChange="{{cf.setWhat}}" placeholder="{{cf.whatPh}}" maxlength="{{cf.whatMax}}" style="height: 48px; min-width: 0; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24">
+        </label>
+      </sc-if>
+      <sc-if value="{{cf.isTasks}}">
+      <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
         <span style="font-size: 13px; font-weight: 600">Tasks</span>
         <sc-for list="{{cf.items}}" as="it">
           <div style="display: flex; gap: 6px; align-items: center">
@@ -848,6 +863,7 @@
         </sc-for>
         <sc-if value="{{cf.canAdd}}"><button onClick="{{cf.addItem}}" style="align-self: flex-start; height: 40px; border: none; background: none; padding: 0; color: #A8436A; font: 600 14px Inter, sans-serif; cursor: pointer">+ Add task</button></sc-if>
       </div>
+      </sc-if>
       <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
         <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600">Length</span><span style="font-size: 12px; color: #6E5560">{{cf.endText}}</span></div>
         <div style="background: #FFFFFF; border: 1px solid #F0DCE3; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 12px">
@@ -870,12 +886,14 @@
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 14px; font-weight: 600"><span>Photo proof required</span>
           <button role="switch" aria-checked="{{cf.proofOn}}" aria-label="Photo proof required" onClick="{{cf.flipProof}}" style="width: 52px; height: 32px; border-radius: 16px; border: none; background: {{cf.proofTrack}}; padding: 3px; display: flex; justify-content: {{cf.proofSide}}; cursor: pointer; flex-shrink: 0"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25)"></span></button></div>
       </div>
+      <sc-if value="{{cf.isTasks}}">
       <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
         <span style="font-size: 13px; font-weight: 600">Type</span>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #F3E4EA; padding: 4px; border-radius: 14px">
           <sc-for list="{{cf.types}}" as="ty"><button onClick="{{ty.pick}}" aria-pressed="{{ty.on}}" disabled="{{ty.disabled}}" style="height: 40px; border: none; border-radius: 10px; background: {{ty.bg}}; color: #2B1E24; font: 600 14px Inter, sans-serif; cursor: pointer">{{ty.label}}</button></sc-for>
         </div>
       </div>
+      </sc-if>
       <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
         <span style="font-size: 13px; font-weight: 600">Invite friends</span>
         <div style="display: flex; flex-wrap: wrap; gap: 8px">
@@ -1369,6 +1387,12 @@
                 <input type="date" value="{{cl.when.date}}" onChange="{{cl.when.setDate}}" min="{{cl.when.min}}" max="{{cl.when.max}}" aria-label="Pick another day" style="position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer">
               </label>
             </div>
+            <sc-if value="{{cl.isTotal}}">
+              <label class="numbox" style="display: flex; align-items: center; gap: 10px; height: 64px; border-radius: 14px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 16px">
+                <input type="text" inputmode="decimal" value="{{cl.value}}" onChange="{{cl.setValue}}" aria-label="How many {{cl.unit}}" placeholder="0" maxlength="12" autocomplete="off" style="flex: 1; min-width: 0; border: none; background: none; padding: 0; font: 700 28px 'Plus Jakarta Sans', sans-serif; color: #2B1E24">
+                <span style="font-size: 15px; font-weight: 600; color: #6E5560; flex-shrink: 0">{{cl.unit}}</span>
+              </label>
+            </sc-if>
             <sc-if value="{{cl.noPhoto}}">
               <label style="position: relative; height: 96px; border-radius: 14px; border: 1.5px dashed #D9AFC0; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; font-weight: 600; color: #A8436A; cursor: pointer">
                 <input type="file" accept="image/*" onChange="{{cl.onPhoto}}" style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden">
@@ -1381,9 +1405,10 @@
                 <button onClick="{{cl.removePhoto}}" style="position: absolute; top: 8px; right: 8px; height: 32px; padding: 0 12px; border-radius: 16px; border: none; background: rgba(43, 30, 36, 0.75); color: #FFFFFF; font: 600 12px Inter, sans-serif; cursor: pointer">Remove</button>
               </div>
             </sc-if>
-            <input type="text" value="{{cl.note}}" onChange="{{cl.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0">
+            <sc-if value="{{cl.hasNote}}"><input type="text" value="{{cl.note}}" onChange="{{cl.setNote}}" aria-label="Note" placeholder="Add a note" maxlength="140" style="height: 48px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 400 16px Inter, sans-serif; color: #2B1E24; min-width: 0"></sc-if>
             <span role="alert" style="min-height: 16px; font-size: 12px; font-weight: 600; color: #B3261E">{{cl.error}}</span>
-            <button onClick="{{cl.save}}" style="height: 52px; border-radius: 26px; border: none; background: {{sh.color}}; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer">Tick it off</button>
+            <button onClick="{{cl.save}}" style="height: 52px; border-radius: 26px; border: none; background: {{sh.color}}; color: #FFFFFF; font: 600 16px Inter, sans-serif; cursor: pointer">{{cl.saveLabel}}</button>
+            <sc-if value="{{cl.canRemove}}"><button onClick="{{cl.remove}}" style="height: 44px; border: none; background: none; color: #B3261E; font: 600 14px Inter, sans-serif; cursor: pointer">Remove this day</button></sc-if>
           </div>
         </sc-if>
 
@@ -1589,10 +1614,10 @@
   </div>
 </div>
 </template>
-<script src="config.js?v=2"></script>
-<script src="render.js?v=2"></script>
-<script src="live.js?v=2"></script>
-<script src="app.js?v=2"></script>
-<script src="start.js?v=2"></script>
+<script src="config.js?v=4"></script>
+<script src="render.js?v=4"></script>
+<script src="live.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script src="start.js?v=4"></script>
 </body>
 </html>

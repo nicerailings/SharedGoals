@@ -314,7 +314,7 @@ class SharedGoals extends Live {
     const c = this.state.challenges.find((x) => x.id === cid);
     if (!c || c.halfSeen) return false;
     const info = this.chInfo(c);
-    if (!info.started || info.ended || info.dayN < Math.ceil(c.days / 2)) return false;
+    if (!info.started || info.ended || info.closing || info.dayN < Math.ceil(c.days / 2)) return false;
     this.setState((st) => ({ challenges: st.challenges.map((x) => x.id === cid ? Object.assign({}, x, { halfSeen: true }) : x) }));
     this.celebrate({ kind: 'chHalf', cid });
     return true;
@@ -897,9 +897,11 @@ class SharedGoals extends Live {
   keepCompleted(goalId) { this.setState({ sheet: null }); this.setStatus(goalId, 'completed'); this.toast('Kept as completed'); }
 
   /* ---------- challenges ---------- */
-  blankCForm(vis) { return { title: '', icon: 'flame', color: 'red', days: '30', start: this.today(), items: [{ id: 'i1', title: '', cadence: 'Daily' }], competitive: false, proof: false, members: {}, vis: vis || 'Friends', error: '', template: 'blank' }; }
+  blankCForm(vis) { return { title: '', icon: 'flame', color: 'red', days: '30', start: this.today(), items: [{ id: 'i1', title: '', cadence: 'Daily' }], mode: 'tasks', what: '', unit: '', competitive: false, proof: false, members: {}, vis: vis || 'Friends', error: '', template: 'blank' }; }
   chTemplates() {
     return {
+      steps: { label: 'Step count', title: 'Step challenge', icon: 'shoe', color: 'teal', days: '30', mode: 'total', unit: 'steps', proof: false, competitive: true, items: [] },
+      gym: { label: 'Gym visits', title: 'Gym challenge', icon: 'lift', color: 'indigo', days: '90', mode: 'count', what: 'Gym session', proof: false, competitive: true, items: [] },
       hard: { label: '75 Hard', title: '75 Hard', icon: 'flame', color: 'red', days: '75', proof: true, competitive: true,
         items: ['Workout, 45 minutes', 'Outdoor workout, 45 minutes', 'Drink 3 litres of water', 'Read 10 pages', 'Follow your diet, no alcohol', 'Progress photo'].map((t) => ({ title: t, cadence: 'Daily' })) },
       reset: { label: '30-day reset', title: '30-day reset', icon: 'sun', color: 'teal', days: '30', proof: false, competitive: false,
@@ -912,7 +914,7 @@ class SharedGoals extends Live {
     const c = this.state.challenges.find((x) => x.id === cid);
     if (!c || c.createdBy !== 'me') return;
     const cform = { editingId: c.id, title: c.title, icon: c.icon, color: c.color, days: String(c.days), start: c.start, items: c.items.map((it) => ({ id: it.id, title: it.title, cadence: it.cadence })),
-      competitive: c.competitive, proof: c.proof, members: {}, vis: c.vis, error: '', template: '', confirmDelete: false };
+      mode: this.chMode(c), what: this.chMode(c) === 'count' ? c.items[0].title : '', unit: c.unit || '', competitive: c.competitive, proof: c.proof, members: {}, vis: c.vis, error: '', template: '', confirmDelete: false };
     this.setState((st) => ({ cform, stack: st.stack.concat([{ s: 'newChallenge' }]), sheet: null }));
   }
   openNewChallenge() { this.setState((st) => ({ cform: this.blankCForm(st.settings.goalsVis), stack: st.stack.concat([{ s: 'newChallenge' }]), sheet: null })); }
@@ -921,7 +923,10 @@ class SharedGoals extends Live {
     const fail = (m) => this.setState((st) => ({ cform: Object.assign({}, st.cform, { error: m }) }));
     const title = f.title.trim();
     if (!title) return fail('Give your challenge a name');
-    const items = f.items.map((it) => ({ title: it.title.trim(), cadence: it.cadence })).filter((it) => it.title);
+    const mode = f.mode || 'tasks', single = mode !== 'tasks', unit = mode === 'total' ? f.unit.trim() : '', what = (mode === 'total' ? f.unit : f.what || '').trim();
+    if (single && !what) return fail(mode === 'total' ? 'Say what you’re adding up, like steps' : 'Say what counts, like gym session');
+    const list = single ? [{ id: f.editingId ? f.items[0].id : 'it1', title: what, cadence: 'Daily' }] : f.items;
+    const items = list.map((it) => ({ title: it.title.trim(), cadence: it.cadence })).filter((it) => it.title);
     if (!items.length) return fail('Add at least one task');
     const days = String(f.days).trim();
     if (!/^\d+$/.test(days) || +days < 1 || +days > 365) return fail('Length must be 1 to 365 days');
@@ -932,41 +937,50 @@ class SharedGoals extends Live {
     if (started && +days < this.chInfo(ec).elapsed) return fail('It’s already on day ' + this.chInfo(ec).elapsed + ', so it can’t be shorter than that');
     const picked = Object.keys(f.members).filter((k) => f.members[k]);
     if (ec) {
-      const keep = f.items.filter((it) => it.title.trim());
+      const keep = list.filter((it) => it.title.trim());
       const ids = keep.map((it) => it.id);
       const newItems = keep.map((it, i) => ({ id: ec.items.some((x) => x.id === it.id) ? it.id : this.newId('it'), title: it.title.trim(), cadence: it.cadence }));
       const invited = Array.from(new Set((ec.invited || []).concat(picked.filter((p) => !ec.members.includes(p)))));
       const vis = (ec.members.length || invited.length) && f.vis === 'Only me' ? 'Members' : f.vis;
       const removed = ec.items.filter((x) => !ids.includes(x.id)).length;
       this.setState((st) => ({ challenges: st.challenges.map((x) => x.id !== ec.id ? x : Object.assign({}, x, { title, icon: f.icon, color: f.color, days: +days, start: started ? x.start : f.start,
-          competitive: started ? x.competitive : f.competitive, proof: f.proof, vis, invited, items: newItems, logs: x.logs.filter((l) => newItems.some((it) => it.id === l.itemId)) })),
+          mode, unit, competitive: started ? x.competitive : single || f.competitive, proof: f.proof, vis, invited, items: newItems, logs: x.logs.filter((l) => newItems.some((it) => it.id === l.itemId)) })),
         stack: st.stack.slice(0, -1), cform: this.blankCForm(st.settings.goalsVis) }));
       this.toast(picked.length ? 'Saved · invites sent' : (removed ? 'Saved · removed ' + removed + (removed === 1 ? ' task' : ' tasks') : 'Changes saved'));
       return;
     }
     const id = this.newId('c');
     const vis = picked.length && f.vis === 'Only me' ? 'Members' : f.vis;
-    const ch = { id, title, icon: f.icon, color: f.color, competitive: f.competitive, proof: f.proof, createdBy: 'me', members: [], invited: picked, vis, start: f.start, days: +days, scores: {}, status: 'active', logs: [],
+    const ch = { id, title, icon: f.icon, color: f.color, mode, unit, competitive: single || f.competitive, proof: f.proof, createdBy: 'me', members: [], invited: picked, vis, start: f.start, days: +days, scores: {}, status: 'active', logs: [],
       items: items.map((it, i) => ({ id: 'it' + (i + 1), title: it.title, cadence: it.cadence })) };
-    const post = vis === 'Only me' ? null : { id: this.newId('p'), who: 'me', challengeId: id, goalTitle: title, icon: f.icon, color: f.color, text: 'started a challenge', stat: days + ' days', statLabel: items.length + (items.length === 1 ? ' task' : ' tasks') + (f.competitive ? ' · competitive' : ' · together'), photo: null, note: '', at: Date.now(), cheers: 0, cheered: false, comments: [] };
+    const post = vis === 'Only me' ? null : { id: this.newId('p'), who: 'me', challengeId: id, goalTitle: title, icon: f.icon, color: f.color, text: 'started a challenge', stat: days + ' days', statLabel: single ? this.chRule(ch) : items.length + (items.length === 1 ? ' task' : ' tasks') + (f.competitive ? ' · competitive' : ' · together'), photo: null, note: '', at: Date.now(), cheers: 0, cheered: false, comments: [] };
     this.setState((st) => ({ challenges: st.challenges.concat([ch]), created: Object.assign({}, st.created, { challenges: st.created.challenges + 1 }), posts: post ? [post].concat(st.posts) : st.posts,
       stack: st.stack.slice(0, -1).concat([{ s: 'challenge', id }]), cform: this.blankCForm(st.settings.goalsVis), goalFilter: 'Active' }));
     this.toast(picked.length ? 'Challenge created · invites sent' : 'Challenge created');
   }
+  // How a challenge is scored: 'tasks' (a point for every tick), 'count' (most days of one thing) or 'total' (highest total of numbers added up).
+  chMode(c) { return c.mode || 'tasks'; }
+  chNum(n) { return (Math.round(n * 100) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 }); }
+  chBig(n) { return this.chNum(n >= 10000 ? Math.round(n) : n); }      // big totals don't need their decimals
+  chScore(c, n) { const m = this.chMode(c); return m === 'total' ? this.chBig(n) + ' ' + c.unit : n + (m === 'count' ? (n === 1 ? ' day' : ' days') : (n === 1 ? ' pt' : ' pts')); }
+  chRule(c) { return this.chMode(c) === 'total' ? 'Highest total of ' + c.unit + ' wins' : c.items[0].title + ' · most days wins'; }
   chInfo(c) {
     const DAY = 86400000, T = this.tsOf(this.today()), st = this.tsOf(c.start);
     const dayN = Math.floor((T - st) / DAY) + 1;
-    const started = dayN >= 1, ended = dayN > c.days || c.status === 'finished';
+    // Steps and gym days are often added the morning after, so those challenges stay open for one more day.
+    const mode = this.chMode(c), closing = mode !== 'tasks' && dayN === c.days + 1 && c.status !== 'finished';
+    const started = dayN >= 1, ended = (dayN > c.days && !closing) || c.status === 'finished';
     const elapsed = Math.max(0, Math.min(dayN, c.days));
     const daily = c.items.filter((i) => i.cadence !== 'Weekly'), weekly = c.items.filter((i) => i.cadence === 'Weekly');
-    const possible = Math.max(1, daily.length * elapsed + weekly.length * Math.ceil(elapsed / 7));
-    const my = c.logs.length;
+    const my = mode === 'total' ? Math.round(c.logs.reduce((a, l) => a + (l.v || 0), 0) * 100) / 100 : c.logs.length;
+    const possible = mode === 'tasks' ? Math.max(1, daily.length * elapsed + weekly.length * Math.ceil(elapsed / 7)) : Math.max(my, ...c.members.map((id) => (c.scores || {})[id] || 0)) || 1;
     const people = [{ id: 'me', name: 'You', score: my, av: this.meAvatar(), color: '#2B1E24' }].concat(c.members.map((id) => ({ id, name: this.friendFirst(id), score: (c.scores || {})[id] || 0, av: this.friendAvatar(id), color: (this.FRIENDS[id] || {}).bg || '#6E5560' })));
     const ranked = people.slice().sort((a, b) => b.score - a.score || (a.id === 'me' ? -1 : 1));
-    const rank = ranked.findIndex((p) => p.id === 'me') + 1;
+    ranked.forEach((p) => { p.place = 1 + people.filter((q) => q.score > p.score).length; });      // level scores share a place
+    const rank = 1 + people.filter((q) => q.score > my).length, tied = my > 0 && people.some((q) => q.id !== 'me' && q.score === my);
     const daysLeft = Math.max(0, c.days - Math.max(dayN, 0));
-    const dayText = !started ? 'Starts in ' + (1 - dayN) + (1 - dayN === 1 ? ' day' : ' days') : (ended ? 'Finished' : 'Day ' + dayN + ' of ' + c.days);
-    return { dayN, started, ended, elapsed, possible, my, people, ranked, rank, daily, weekly, daysLeft, dayText, won: ended && c.competitive && people.length > 1 && rank === 1 && my > 0 };
+    const dayText = !started ? 'Starts in ' + (1 - dayN) + (1 - dayN === 1 ? ' day' : ' days') : (ended ? 'Finished' : closing ? 'Last day to catch up' : 'Day ' + dayN + ' of ' + c.days);
+    return { mode, closing, tied, dayN, started, ended, elapsed, possible, my, people, ranked, rank, daily, weekly, daysLeft, dayText, won: ended && c.competitive && people.length > 1 && rank === 1 && my > 0 };
   }
   chLogFor(c, item, dateIso) {
     if (item.cadence === 'Weekly') { const ws = this.weekStartTs(this.tsOf(dateIso)); return c.logs.find((l) => l.itemId === item.id && this.tsOf(l.date) >= ws && this.tsOf(l.date) < ws + 7 * 86400000); }
@@ -976,10 +990,31 @@ class SharedGoals extends Live {
   toggleCItem(cid, itemId, dateIso) {
     const c = this.state.challenges.find((x) => x.id === cid); if (!c) return;
     const item = c.items.find((i) => i.id === itemId); if (!item) return;
+    if (this.chMode(c) === 'total') { this.openCTotal(c, dateIso); return; }
     const existing = this.chLogFor(c, item, dateIso);
     if (existing) { this.setState((st) => ({ challenges: st.challenges.map((x) => x.id === cid ? Object.assign({}, x, { logs: x.logs.filter((l) => l.id !== existing.id) }) : x), posts: st.posts.filter((p) => !(p.who === 'me' && p.challengeId === cid && p.dayDate === existing.date)) })); this.toast('Unticked'); return; }
     if (c.proof) { this.setState({ sheet: { type: 'clog', cid, itemId, date: dateIso }, log: this.blankLog() }); return; }
     this.addCLog(cid, itemId, dateIso, null, '');
+  }
+  openCTotal(c, date) {
+    const l = this.chLogFor(c, c.items[0], date);
+    this.setState({ sheet: { type: 'clog', cid: c.id, itemId: c.items[0].id, date }, log: Object.assign(this.blankLog(), l ? { value: this.chNum(l.v || 0), photo: l.photo, note: l.note || '' } : {}) });
+  }
+  // One number a day. Saving again for the same day corrects it.
+  saveCTotal(c, date) {
+    const L = this.state.log, fail = (m) => this.setState((st) => ({ log: Object.assign({}, st.log, { error: m }) }));
+    const raw = String(L.value).replace(/[,\s]/g, ''), v = Math.round(+raw * 100) / 100;
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(raw) || !(v > 0)) return fail('Enter a number above 0');
+    if (v > 1e7) return fail('That number is too big');
+    if (c.proof && !L.photo) return fail('Add a photo as proof');
+    const old = this.chLogFor(c, c.items[0], date), log = { id: old ? old.id : this.newId('cl'), itemId: c.items[0].id, date, photo: L.photo || null, note: L.note.trim(), v };
+    this.setState((st) => ({ counters: old ? st.counters : this.clockIn(st.counters), challenges: st.challenges.map((x) => x.id === c.id ? Object.assign({}, x, { logs: x.logs.filter((l) => l.id !== log.id).concat([log]) }) : x), sheet: null, log: this.blankLog() }));
+    if (!this.checkHalfway(c.id)) this.toast((old ? 'Changed to ' : 'Added ') + this.chScore(c, v) + (date === this.today() ? '' : ' for ' + this.dayWord(date).replace(/^Yesterday$/, 'yesterday')));
+  }
+  removeCTotal(c, date) {
+    const old = this.chLogFor(c, c.items[0], date);
+    this.setState((st) => ({ challenges: st.challenges.map((x) => x.id === c.id && old ? Object.assign({}, x, { logs: x.logs.filter((l) => l.id !== old.id) }) : x), sheet: null, log: this.blankLog() }));
+    this.toast('Removed');
   }
   addCLog(cid, itemId, dateIso, photo, note) {
     const c0 = this.state.challenges.find((x) => x.id === cid); if (!c0) return;
@@ -994,7 +1029,8 @@ class SharedGoals extends Live {
       post = { id: this.newId('p'), who: 'me', challengeId: cid, dayDate: dateIso, goalTitle: c1.title, icon: c1.icon, color: c1.color, text: 'finished day ' + info.dayN + ' of ' + c1.title, stat: 'Day ' + info.dayN, statLabel: 'of ' + c1.days + (c1.competitive ? ' · ' + this.ordinal(info.rank) + ' place' : ''), photo: ph, note: '', at: Date.now(), cheers: 0, cheered: false, comments: [] };
     }
     this.setState((st) => ({ counters: this.clockIn(st.counters), challenges: st.challenges.map((x) => x.id === cid ? c1 : x), posts: post ? [post].concat(st.posts) : st.posts, sheet: null, log: this.blankLog() }));
-    if (allDone && dateIso === this.today() && this.chInfo(c1).dayN >= Math.ceil(c1.days / 2) && !c1.halfSeen) { this.setState((st) => ({ challenges: st.challenges.map((x) => x.id === cid ? Object.assign({}, x, { halfSeen: true }) : x) })); this.celebrate({ kind: 'chHalf', cid }); }
+    if (this.chMode(c1) === 'count') { if (!this.checkHalfway(cid)) this.toast((photo ? 'Ticked off with proof' : 'Ticked off') + ' · ' + this.chScore(c1, c1.logs.length) + ' so far'); }
+    else if (allDone && dateIso === this.today() && this.chInfo(c1).dayN >= Math.ceil(c1.days / 2) && !c1.halfSeen) { this.setState((st) => ({ challenges: st.challenges.map((x) => x.id === cid ? Object.assign({}, x, { halfSeen: true }) : x) })); this.celebrate({ kind: 'chHalf', cid }); }
     else if (allDone && dateIso === this.today()) this.celebrate({ kind: 'day', cid });
     else this.toast((photo ? 'Ticked off with proof' : 'Ticked off') + (dateIso !== this.today() ? ' for ' + this.dayWord(dateIso).replace(/^Yesterday$/, 'yesterday') : ''));
   }
@@ -1003,6 +1039,7 @@ class SharedGoals extends Live {
     if (!sh || sh.type !== 'clog') return;
     const c = s.challenges.find((x) => x.id === sh.cid);
     if (!c) { this.closeSheet(); return; }
+    if (this.chMode(c) === 'total') { this.saveCTotal(c, sh.date); return; }
     const item = c.items.find((i) => i.id === sh.itemId);
     if (item && this.chLogFor(c, item, sh.date)) { this.setState((st) => ({ log: Object.assign({}, st.log, { error: 'Already ticked off for ' + this.dayWord(sh.date).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase()) }) })); return; }
     if (c.proof && !s.log.photo) { this.setState((st) => ({ log: Object.assign({}, st.log, { error: 'Add a photo as proof' }) })); return; }
@@ -1029,7 +1066,7 @@ class SharedGoals extends Live {
     s.challenges.forEach((c) => {
       const daily = c.items.filter((i) => i.cadence !== 'Weekly');
       const dates = Array.from(new Set(c.logs.map((l) => l.date)));
-      dates.forEach((d) => { if (daily.length && daily.every((i) => c.logs.some((l) => l.itemId === i.id && l.date === d))) perfect++; });
+      if (this.chMode(c) === 'tasks') dates.forEach((d) => { if (daily.length && daily.every((i) => c.logs.some((l) => l.itemId === i.id && l.date === d))) perfect++; });
       const info = this.chInfo(c); if (info.ended && info.my > 0) chFinished++; if (info.won) chWon++;
     });
     let comments = 0; s.posts.forEach((p) => p.comments.forEach((cm) => { if (cm.who === 'me') comments++; }));
@@ -1068,6 +1105,11 @@ class SharedGoals extends Live {
     return { chips, date: dateIso, min: minIso, max: maxIso, otherLabel: other ? this.WD[new Date(this.tsOf(dateIso)).getUTCDay()] + ' ' + this.shortDate(dateIso) : 'Earlier',
       otherBg: other ? '#2B1E24' : '#FFFFFF', otherFg: other ? '#FFFFFF' : '#2B1E24', otherBorder: other ? '#2B1E24' : '#E7CCD7',
       setDate: (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '') || isNaN(this.tsOf(v)) || this.tsOf(v) > this.tsOf(maxIso) || this.tsOf(v) < this.tsOf(minIso)) return; onPick(v); } };
+  }
+  chToday(c, info) {
+    const l = this.chLogFor(c, c.items[0], this.today());
+    if (info.closing) return 'Add anything you missed';
+    return info.mode === 'total' ? (l ? this.chScore(c, l.v || 0) + ' today' : 'Nothing added today') : (l ? 'Done today' : 'Not ticked today');
   }
   chLastDay(c) { const end = this.isoOf(this.tsOf(c.start) + (c.days - 1) * 86400000); return end < this.today() ? end : this.today(); }
   dayWord(iso) { const T = this.today(); if (iso === T) return 'Today'; if (iso === this.isoOf(this.tsOf(T) - 86400000)) return 'Yesterday'; return this.WD[new Date(this.tsOf(iso)).getUTCDay()] + ' ' + this.shortDate(iso); }
@@ -1473,7 +1515,7 @@ class SharedGoals extends Live {
       const doneToday = todayItems.filter((i) => this.chLogFor(c, i, this.today())).length;
       return { title: c.title, iconD: this.icon(c.icon), bg: cc.c, eyebrow: c.competitive ? 'Competitive' : 'Together',
         line: info.dayText + (info.ended ? ' · ' + this.shortDate(this.isoOf(this.tsOf(c.start) + (c.days - 1) * 86400000)) : '') + (c.competitive && info.started ? ' · ' + this.ordinal(info.rank) + ' of ' + info.people.length : ''),
-        today: info.started && !info.ended ? doneToday + ' of ' + todayItems.length + ' done today' : (info.ended ? (c.competitive ? (info.rank === 1 ? 'You won' : '') : 'Done together') : ''),
+        today: info.started && !info.ended && info.mode !== 'tasks' ? this.chToday(c, info) : info.started && !info.ended ? doneToday + ' of ' + todayItems.length + ' done today' : (info.ended ? (c.competitive ? (info.won ? (info.tied ? 'You tied for 1st' : 'You won') : '') : 'Done together') : ''),
         pctStr: Math.round((info.started ? Math.min(1, info.elapsed / c.days) : 0) * 100) + '%', people: info.people.slice(0, 4).map((p) => ({ av: p.av })),
         open: () => this.go('challenge', c.id) };
     });
@@ -1568,7 +1610,7 @@ class SharedGoals extends Live {
       });
       if (inv.challenge) { const c1 = inv.challenge; Object.assign(ivv, { acceptLabel: 'Join challenge', rows: [
         { k: 'Type', v: c1.competitive ? 'Competitive' : 'Together' }, { k: 'Length', v: c1.days + (c1.days === 1 ? ' day' : ' days') + ', from ' + this.shortDate(c1.start) },
-        { k: 'Tasks', v: c1.items.map((x) => x.title).join(', ') }, { k: 'Members', v: people }] }); }
+        this.chMode(c1) === 'tasks' ? { k: 'Tasks', v: c1.items.map((x) => x.title).join(', ') } : { k: 'How to win', v: this.chRule(c1) }, { k: 'Members', v: people }] }); }
     }
 
     /* me */
@@ -1728,7 +1770,7 @@ class SharedGoals extends Live {
       syv = this.styleVM(s.sheet);
     }
     const crv = { goal: () => { const F = this.state.form; if (!F.editingId && (F.title.trim() || F.template)) this.setState((st) => ({ stack: st.stack.concat([{ s: 'new' }]), sheet: null })); else this.openNew(null); }, challenge: () => this.openNewChallenge() };
-    const clv = { when: { chips: [], date: '', min: '', max: '', otherLabel: '', setDate: () => {} }, item: '', challenge: '', proof: false, photo: '', hasPhoto: false, noPhoto: true, onPhoto: () => {}, removePhoto: () => {}, note: '', setNote: () => {}, error: '', save: () => {}, label: 'Add a photo' };
+    const clv = { when: { chips: [], date: '', min: '', max: '', otherLabel: '', setDate: () => {} }, item: '', challenge: '', proof: false, photo: '', hasPhoto: false, noPhoto: true, onPhoto: () => {}, removePhoto: () => {}, note: '', setNote: () => {}, error: '', save: () => {}, label: 'Add a photo', isTotal: false, hasNote: true, value: '', unit: '', setValue: () => {}, saveLabel: 'Tick it off', canRemove: false, remove: () => {} };
     const whv = { rows: [] };
     if (s.sheet && s.sheet.type === 'who') {
       const P = s.posts.find((x) => x.id === s.sheet.postId);
@@ -1784,6 +1826,16 @@ class SharedGoals extends Live {
           onPhoto: (e) => this.readPhoto(e, (src) => setL({ photo: src })), removePhoto: () => setL({ photo: null }), note: L.note, setNote: (e) => setL({ note: e.target.value }),
           when: this.whenVM(s.sheet.date, c.start, this.chLastDay(c), (iso) => this.setState((x) => ({ sheet: Object.assign({}, x.sheet, { date: iso }), log: Object.assign({}, x.log, { error: '' }) }))),
           error: L.error, save: () => this.saveCLog(), label: c.proof ? 'Add your proof photo' : 'Add a photo' });
+        if (this.chMode(c) === 'total') {
+          const had = !!this.chLogFor(c, it, s.sheet.date);
+          Object.assign(sh, { title: (had ? 'Change ' : 'Add ') + c.unit });
+          Object.assign(clv, { isTotal: true, hasNote: false, noPhoto: c.proof && !L.photo, value: L.value, unit: c.unit, setValue: (e) => setL({ value: e.target.value }), saveLabel: 'Save', canRemove: had, remove: () => this.removeCTotal(c, s.sheet.date),
+            when: this.whenVM(s.sheet.date, c.start, this.chLastDay(c), (iso) => {
+              // Keep a number that was typed before the day was picked.
+              const was = this.chLogFor(c, it, s.sheet.date), typed = L.value.trim() && L.value !== (was ? this.chNum(was.v || 0) : '');
+              if (typed) this.setState((x) => ({ sheet: Object.assign({}, x.sheet, { date: iso }), log: Object.assign({}, x.log, { error: '' }) })); else this.openCTotal(c, iso);
+            }) });
+        }
       }
     }
     if (s.sheet && s.sheet.type === 'badge') {
@@ -1827,41 +1879,42 @@ class SharedGoals extends Live {
   challengeVM(id) {
     const s = this.state, c = id ? s.challenges.find((x) => x.id === id) : null;
     const blank = { missing: true, present: false, title: '', iconD: this.ICONS.flame, color: '#A8436A', tint: '#F8E3EB', chips: [], dayText: '', pctStr: '0%', todayText: '', items: [], showItems: false, notActive: false, notActiveText: '',
-      fin: { podium: [], team: [], collage: [], stats: [] }, finished: false, canEdit: false, edit: () => {}, ownerText: '', hasOwnerText: false, viewLabel: '', viewSub: '', noPrev: true, noNext: true, prevColor: '', nextColor: '', prevDay: () => {}, nextDay: () => {}, competitive: false, together: false, board: [], photos: [], hasPhotos: false, hasHistory: false, histTabs: [], showDays: false, showGallery: false, days: [], canMoreDays: false, moreDays: () => {}, moreDaysLabel: '', whoFilters: [], gallery: [], noGallery: true, canMorePhotos: false, morePhotos: () => {}, rules: [], invitedText: '', hasInvited: false, leaveLabel: '', leave: () => {}, leaveBg: '', leaveFg: '', boardTitle: '' };
+      fin: { podium: [], team: [], collage: [], stats: [] }, finished: false, canEdit: false, edit: () => {}, ownerText: '', hasOwnerText: false, viewLabel: '', viewSub: '', noPrev: true, noNext: true, prevColor: '', nextColor: '', prevDay: () => {}, nextDay: () => {}, competitive: false, together: false, board: [], photos: [], hasPhotos: false, noDays: false, noDaysText: '', hasHistory: false, histTabs: [], showDays: false, showGallery: false, days: [], canMoreDays: false, moreDays: () => {}, moreDaysLabel: '', whoFilters: [], gallery: [], noGallery: true, canMorePhotos: false, morePhotos: () => {}, rules: [], invitedText: '', hasInvited: false, leaveLabel: '', leave: () => {}, leaveBg: '', leaveFg: '', boardTitle: '' };
     if (!c) return Object.assign(blank, { missing: !!id });
     const cc = this.col(c.color), info = this.chInfo(c), TODAY = this.today();
-    const active = info.started && !info.ended;
+    const active = info.started && !info.ended, mode = info.mode, isTotal = mode === 'total', single = mode !== 'tasks';
     const lastDay = this.chLastDay(c);
     let VIEW = s.chDay && s.chDay.cid === c.id ? s.chDay.iso : TODAY;
     if (VIEW > lastDay) VIEW = lastDay; if (VIEW < c.start) VIEW = c.start;
     const stepDay = (n) => { const t = this.isoOf(this.tsOf(VIEW) + n * 86400000); if (t >= c.start && t <= lastDay) this.setState({ chDay: { cid: c.id, iso: t } }); };
     const items = c.items.map((it) => {
       const log = this.chLogFor(c, it, VIEW), done = !!log;
-      return { title: it.title, sub: done ? (log.photo ? 'Done · photo added' : 'Done') : (c.proof ? 'Photo needed' : (it.cadence === 'Weekly' ? 'Once this week' : (VIEW === TODAY ? 'Today' : 'Not done'))),
-        checked: done ? 'true' : 'false', boxBg: done ? cc.c : '#FFFFFF', boxBorder: cc.c, strike: 'none', color: cc.c, aria: (done ? 'Untick ' : 'Tick off ') + it.title,
+      return { isTick: !isTotal, isAdd: isTotal, addLabel: done ? 'Change' : 'Add', addBg: done ? '#FFFFFF' : cc.c, addFg: done ? cc.c : '#FFFFFF', title: isTotal ? (done ? this.chScore(c, log.v || 0) : 'Add your ' + c.unit) : it.title, sub: isTotal ? (done ? (log.photo ? 'Photo added' : 'Added') : (c.proof ? 'Photo needed' : 'Nothing added yet')) : done ? (log.photo ? 'Done · photo added' : 'Done') : (c.proof ? 'Photo needed' : (it.cadence === 'Weekly' ? 'Once this week' : (VIEW === TODAY ? 'Today' : 'Not done'))),
+        checked: done ? 'true' : 'false', boxBg: done ? cc.c : '#FFFFFF', boxBorder: cc.c, strike: 'none', color: cc.c, aria: isTotal ? (done ? 'Change ' : 'Add ') + c.unit : (done ? 'Untick ' : 'Tick off ') + it.title,
         toggle: () => this.toggleCItem(c.id, it.id, VIEW), hasThumb: !!(log && log.photo), thumb: log && log.photo ? log.photo : '' };
     });
     const todayItems = c.items.filter((i) => i.cadence !== 'Weekly');
     const doneToday = todayItems.filter((i) => this.chLogFor(c, i, TODAY)).length;
     const board = c.competitive
-      ? info.ranked.map((p, i) => ({ pos: String(i + 1), name: p.name, value: p.score + (p.score === 1 ? ' pt' : ' pts'), av: p.av, bg: p.id === 'me' ? cc.t : '#FFFFFF', pctStr: Math.round(Math.min(1, p.score / info.possible) * 100) + '%', color: p.id === 'me' ? cc.c : p.color, weight: p.id === 'me' ? 700 : 500 }))
+      ? info.ranked.map((p) => ({ pos: String(p.place), name: p.name, value: this.chScore(c, p.score), av: p.av, bg: p.id === 'me' ? cc.t : '#FFFFFF', pctStr: Math.round(Math.min(1, p.score / info.possible) * 100) + '%', color: p.id === 'me' ? cc.c : p.color, weight: p.id === 'me' ? 700 : 500 }))
       : info.people.map((p) => ({ pos: '', name: p.name, value: Math.round(Math.min(1, p.score / info.possible) * 100) + '%', av: p.av, bg: '#FFFFFF', pctStr: Math.round(Math.min(1, p.score / info.possible) * 100) + '%', color: p.id === 'me' ? cc.c : p.color, weight: p.id === 'me' ? 700 : 500 }));
     const photos = c.logs.filter((l) => l.photo).slice().reverse().map((l, i) => ({ src: l.photo, alt: 'Proof photo ' + (i + 1) }));
     const allPh = this.chPhotoList(c), avOf = (w) => (w === 'me' ? this.meAvatar() : this.friendAvatar(w));
     const openPh = (key, who) => this.setState({ sheet: { type: 'photo', cid: c.id, key, who: who || 'all' } });
-    const lastIso = info.ended ? this.isoOf(this.tsOf(c.start) + (c.days - 1) * 86400000) : TODAY;
+    const lastIso = lastDay;
     const dayList = [];
-    if (info.started) for (let t = this.tsOf(lastIso); t >= this.tsOf(c.start); t -= 86400000) dayList.push(this.isoOf(t));
+    if (info.started) for (let t = this.tsOf(lastIso); t >= this.tsOf(c.start); t -= 86400000) { const iso = this.isoOf(t); if (mode !== 'count' || c.logs.some((l) => l.date === iso) || allPh.some((x) => x.date === iso)) dayList.push(iso); }      // only the days that happened
     const days = dayList.slice(0, s.chDays).map((iso) => {
       const dt = new Date(this.tsOf(iso)), daily = c.items.filter((i) => i.cadence !== 'Weekly');
       const doneN = daily.filter((i) => c.logs.some((l) => l.itemId === i.id && l.date === iso)).length;
       const ph = allPh.filter((x) => x.date === iso), isToday = iso === TODAY;
-      const status = doneN === daily.length && daily.length ? 'All done' : (isToday ? doneN + ' of ' + daily.length + ' so far' : (doneN ? doneN + ' of ' + daily.length + ' done' : 'Missed'));
+      const log = single ? c.logs.find((l) => l.date === iso) : null;
+      const status = isTotal ? (log ? this.chScore(c, log.v || 0) : 'Nothing added' + (isToday ? ' yet' : '')) : single ? (log ? 'Done' : 'Not ticked') : doneN === daily.length && daily.length ? 'All done' : (isToday ? doneN + ' of ' + daily.length + ' so far' : (doneN ? doneN + ' of ' + daily.length + ' done' : 'Missed'));
       return { wd: isToday ? 'Today' : this.WD[dt.getUTCDay()], dn: String(dt.getUTCDate()), mon: this.MONTHS[dt.getUTCMonth()], status: 'Day ' + this.chDayNum(c, iso) + ' · ' + status,
-        statusColor: doneN === daily.length && daily.length ? cc.c : (doneN || isToday ? '#2B1E24' : '#B3261E'),
-        dots: daily.map((i) => ({ title: i.title, bg: c.logs.some((l) => l.itemId === i.id && l.date === iso) ? cc.c : '#F3E4EA' })),
+        statusColor: doneN === daily.length && daily.length ? cc.c : (doneN || isToday ? '#2B1E24' : single ? '#6E5560' : '#B3261E'),
+        fixLabel: isTotal ? 'Add ' + c.unit : 'Catch up this day', dots: single ? [] : daily.map((i) => ({ title: i.title, bg: c.logs.some((l) => l.itemId === i.id && l.date === iso) ? cc.c : '#F3E4EA' })),
         thumbs: ph.slice(0, 2).map((x) => { const a = avOf(x.who); return { src: x.photo, alt: (x.who === 'me' ? 'Your' : this.friendFirst(x.who) + '’s') + ' photo', bg: a.bg, initials: a.initials, open: () => openPh(x.key) }; }),
-        hasMore: ph.length > 2, more: '+' + (ph.length - 2), canFix: !info.ended && !isToday && !(doneN === daily.length && daily.length), fix: () => this.setState({ chDay: { cid: c.id, iso } }) };
+        hasMore: ph.length > 2, more: '+' + (ph.length - 2), canFix: !info.ended && !isToday && mode !== 'count' && !(doneN === daily.length && daily.length), fix: () => isTotal ? this.openCTotal(c, iso) : this.setState({ chDay: { cid: c.id, iso } }) };
     });
     const people = ['all', 'me'].concat(c.members);
     const whoSel = people.includes(s.chWho) ? s.chWho : 'all';
@@ -1876,13 +1929,16 @@ class SharedGoals extends Live {
       fin.hasCollage = allPh.length > 0;
       fin.openGallery = () => this.setState({ chTab: 'photos', chWho: 'all' });
       if (c.competitive) {
+        const points = (n) => (single ? this.chScore(c, n) : n + ' points');
         const R = info.ranked, top = [R[1], R[0], R[2]].filter(Boolean), H = { 1: '96px', 2: '70px', 3: '50px' };
-        fin.podium = top.map((p) => { const pos = R.indexOf(p) + 1; return { av: p.av, name: p.name, pts: p.score + ' pts', pos: String(pos), h: H[pos], crown: pos === 1, weight: p.id === 'me' ? 700 : 500,
+        fin.podium = top.map((p) => { const pos = p.place; return { av: p.av, name: p.name, pts: isTotal ? this.chBig(p.score) : this.chScore(c, p.score), pos: String(pos), h: H[pos], crown: pos === 1, weight: p.id === 'me' ? 700 : 500,
           bg: pos === 1 ? cc.c : (pos === 2 ? '#B9A2AD' : '#D9C3CC'), ring: p.id === 'me' ? cc.c : '#FFFFFF' }; });
         fin.hasPodium = true;
-        Object.assign(fin, { eyebrow: 'Challenge finished · ' + this.shortDate(endIso), heading: info.rank === 1 ? 'You won!' : 'You came ' + this.ordinal(info.rank),
-          sub: info.rank === 1 ? 'Top of ' + R.length + ' with ' + info.my + ' points' : (R[0].name + ' won with ' + R[0].score + ' points'),
-          stats: [{ n: String(info.my), label: 'Your points' }, { n: String(perfectDays), label: 'Perfect days' }, { n: String(allPh.length), label: 'Photos' }] });
+        Object.assign(fin, { eyebrow: 'Challenge finished · ' + this.shortDate(endIso), heading: !R[0].score ? 'All finished' : info.rank === 1 ? (info.tied ? 'You tied for 1st!' : 'You won!') : 'You came ' + this.ordinal(info.rank),
+          sub: !R[0].score ? 'Nobody scored this time' : info.rank === 1 ? 'Top of ' + R.length + ' with ' + points(info.my) : (R.filter((p) => p.place === 1).map((p) => p.name).join(' and ') + (R[1].place === 1 ? ' tied for 1st with ' : ' won with ') + points(R[0].score)),
+          stats: isTotal ? [{ n: this.chBig(Math.max(0, ...c.logs.map((l) => l.v || 0))), label: 'Your best day' }, { n: this.chNum(Math.round(info.my / c.days)), label: 'Your daily average' }, { n: String(c.logs.length), label: 'Days added' }]
+            : single ? [{ n: String(info.my), label: 'Your days' }, { n: this.chNum(Math.round(info.my / (c.days / 7) * 10) / 10), label: 'Your days a week' }, { n: String(allPh.length), label: 'Photos' }]
+            : [{ n: String(info.my), label: 'Your points' }, { n: String(perfectDays), label: 'Perfect days' }, { n: String(allPh.length), label: 'Photos' }] });
       } else {
         const pcts = info.people.map((p) => Math.min(1, p.score / info.possible));
         const team = pcts.reduce((a, x) => a + x, 0) / Math.max(1, pcts.length);
@@ -1896,18 +1952,18 @@ class SharedGoals extends Live {
     return { fin, missing: false, present: true, title: c.title, iconD: this.icon(c.icon), color: cc.c, tint: cc.t,
       chips: [c.competitive ? 'Competitive' : 'Together'].map((t) => ({ label: t })),
       dayText: info.dayText, pctStr: Math.round((info.started ? Math.min(1, info.elapsed / c.days) : 0) * 100) + '%',
-      todayText: active ? doneToday + ' of ' + todayItems.length + ' done today' : (info.ended ? (c.competitive ? this.ordinal(info.rank) + ' of ' + info.people.length : 'Done together') : info.people.length + ' taking part'),
+      todayText: active && single ? this.chToday(c, info) : active ? doneToday + ' of ' + todayItems.length + ' done today' : (info.ended ? (c.competitive ? this.ordinal(info.rank) + ' of ' + info.people.length : 'Done together') : info.people.length + ' taking part'),
       items, showItems: active, notActive: !active && !info.ended, finished: info.ended,
-      viewLabel: this.dayWord(VIEW), viewSub: 'Day ' + this.chDayNum(c, VIEW) + ' · ' + items.filter((x) => x.checked === 'true').length + ' of ' + items.length + ' done',
+      viewLabel: this.dayWord(VIEW), viewSub: 'Day ' + this.chDayNum(c, VIEW) + (single ? '' : ' · ' + items.filter((x) => x.checked === 'true').length + ' of ' + items.length + ' done'),
       noPrev: VIEW <= c.start, noNext: VIEW >= lastDay, prevColor: VIEW <= c.start ? '#DCC4CE' : '#2B1E24', nextColor: VIEW >= lastDay ? '#DCC4CE' : '#2B1E24',
-      prevDay: () => stepDay(-1), nextDay: () => stepDay(1), notActiveText: info.ended ? (info.won ? 'You won!' : 'Finished') : 'Your checklist appears on day 1.',
+      prevDay: () => stepDay(-1), nextDay: () => stepDay(1), notActiveText: info.ended ? (info.won ? 'You won!' : 'Finished') : single ? 'You can start adding on day 1.' : 'Your checklist appears on day 1.',
       competitive: c.competitive, together: !c.competitive, board, boardTitle: c.competitive ? 'Leaderboard' : 'Together',
-      photos, hasPhotos: photos.length > 0, hasHistory: info.started,
+      photos, hasPhotos: photos.length > 0, noDays: !dayList.length, noDaysText: 'Nothing ticked yet', hasHistory: info.started,
       histTabs: [['days', 'Days'], ['photos', 'Photos · ' + allPh.length]].map(([k, l]) => ({ label: l, on: tab === k ? 'true' : 'false', bg: tab === k ? '#FFFFFF' : 'transparent', pick: () => this.setState({ chTab: k }) })),
       showDays: tab === 'days', showGallery: tab === 'photos', days, canMoreDays: dayList.length > s.chDays, moreDays: () => this.setState((st) => ({ chDays: st.chDays + 7 })), moreDaysLabel: 'Show earlier days',
       whoFilters: people.map((w) => { const on = w === whoSel; const col = w === 'all' ? '#2B1E24' : avOf(w).bg; return { label: w === 'all' ? 'Everyone' : (w === 'me' ? 'You' : this.friendFirst(w)), on: on ? 'true' : 'false', bg: on ? col : '#FFFFFF', fg: on ? '#FFFFFF' : '#2B1E24', border: on ? col : '#E7CCD7', pick: () => this.setState({ chWho: w, chPhotos: 12 }) }; }),
       gallery, noGallery: gallery.length === 0, canMorePhotos: galleryAll.length > s.chPhotos, morePhotos: () => this.setState((st) => ({ chPhotos: st.chPhotos + 12 })),
-      rules: c.items.map((it) => ({ title: it.title, cadence: it.cadence === 'Weekly' ? 'Weekly' : 'Daily' })),
+      rules: single ? [{ title: this.chRule(c), cadence: isTotal ? 'Added daily' : 'Once a day' }] : c.items.map((it) => ({ title: it.title, cadence: it.cadence === 'Weekly' ? 'Weekly' : 'Daily' })),
       invitedText: c.invited.length ? 'Invite sent to ' + c.invited.map((x) => this.friendFirst(x)).join(', ') : '', hasInvited: c.invited.length > 0,
       canEdit: c.createdBy === 'me' && !info.ended, edit: () => this.openEditChallenge(c.id),
       ownerText: c.createdBy === 'me' ? '' : 'Created by ' + this.friendFirst(c.createdBy), hasOwnerText: c.createdBy !== 'me',
@@ -1919,15 +1975,19 @@ class SharedGoals extends Live {
     const T = this.chTemplates();
     const ec = f.editingId ? s.challenges.find((x) => x.id === f.editingId) : null, isEdit = !!ec;
     const started = !!ec && this.chInfo(ec).started;
-    const minDays = started ? this.chInfo(ec).dayN : 1;
+    const minDays = started ? this.chInfo(ec).elapsed : 1, mode = f.mode || 'tasks';
     const already = (id) => !!ec && (ec.members.includes(id) || (ec.invited || []).includes(id));
     const picked = Object.keys(f.members).some((k) => f.members[k]) || (!!ec && (ec.members.length + (ec.invited || []).length) > 0);
     return {
       title: f.title, setTitle: (e) => this.setCForm({ title: e.target.value }), iconD: this.icon(f.icon), color: fc.c, tint: fc.t,
       templates: Object.keys(T).map((k) => ({ label: T[k].label, on: f.template === k ? 'true' : 'false', bg: f.template === k ? fc.t : '#FFFFFF', border: f.template === k ? fc.c : '#E7CCD7',
-        pick: () => this.setCForm({ template: k, title: T[k].title, icon: T[k].icon, color: T[k].color, days: T[k].days, proof: T[k].proof, competitive: T[k].competitive, items: T[k].items.map((it, i) => ({ id: 't' + k + i, title: it.title, cadence: it.cadence })) }) })),
+        pick: () => this.setCForm({ template: k, title: T[k].title, icon: T[k].icon, color: T[k].color, days: T[k].days, proof: T[k].proof, competitive: T[k].competitive, mode: T[k].mode || 'tasks', what: T[k].what || '', unit: T[k].unit || '', items: (T[k].items.length ? T[k].items : [{ title: '', cadence: 'Daily' }]).map((it, i) => ({ id: 't' + k + i, title: it.title, cadence: it.cadence })) }) })),
+      modes: [['tasks', 'Tasks'], ['count', 'Most days'], ['total', 'Highest total']].map(([k, l]) => ({ label: l, on: mode === k ? 'true' : 'false', disabled: started && mode !== k, bg: mode === k ? '#FFFFFF' : 'transparent', fg: started && mode !== k ? '#B9A2AD' : '#2B1E24', pick: () => { if (!started) this.setCForm({ mode: k }); } })),
+      modeHelp: { tasks: 'Tick off a list of tasks.', count: 'Tick each day you do it. Most days wins.', total: 'Add a number each day. Highest total wins.' }[mode],
+      isTasks: mode === 'tasks', isSingle: mode !== 'tasks', whatLabel: mode === 'total' ? 'What are you adding up?' : 'What counts?', whatPh: mode === 'total' ? 'e.g. steps, km or pages' : 'e.g. Gym session', whatMax: mode === 'total' ? 16 : 50,
+      what: mode === 'total' ? f.unit : f.what, setWhat: (e) => this.setCForm({ [mode === 'total' ? 'unit' : 'what']: e.target.value }),
       openStyle: () => this.openStyle('challenge'),
-      lengths: ['7', '21', '30', '75'].map((d) => { const on = String(f.days) === d, dis = minDays > +d; return { label: d + ' days', on: on ? 'true' : 'false', disabled: dis, bg: on ? '#FFFFFF' : 'transparent', fg: dis ? '#B9A2AD' : '#2B1E24', pick: () => { if (!dis) this.setCForm({ days: d }); } }; }),
+      lengths: (mode === 'tasks' ? ['7', '21', '30', '75'] : ['7', '30', '60', '90']).map((d) => { const on = String(f.days) === d, dis = minDays > +d; return { label: d + ' days', on: on ? 'true' : 'false', disabled: dis, bg: on ? '#FFFFFF' : 'transparent', fg: dis ? '#B9A2AD' : '#2B1E24', pick: () => { if (!dis) this.setCForm({ days: d }); } }; }),
       decDays: () => this.setCForm({ days: String(Math.max(minDays, (parseInt(this.state.cform.days, 10) || 1) - 1)) }), incDays: () => this.setCForm({ days: String(Math.min(365, (parseInt(this.state.cform.days, 10) || 0) + 1)) }),
       noDec: (parseInt(f.days, 10) || 1) <= minDays, noInc: (parseInt(f.days, 10) || 0) >= 365, decColor: (parseInt(f.days, 10) || 1) <= minDays ? '#DCC4CE' : '#2B1E24', incColor: (parseInt(f.days, 10) || 0) >= 365 ? '#DCC4CE' : '#2B1E24',
       endText: /^\d+$/.test(String(f.days)) && +f.days >= 1 && !isNaN(this.tsOf(f.start)) ? 'Ends ' + this.WD[new Date(this.tsOf(f.start) + (+f.days - 1) * 86400000).getUTCDay()] + ' ' + this.shortDate(this.isoOf(this.tsOf(f.start) + (+f.days - 1) * 86400000)) : '',
@@ -1949,7 +2009,7 @@ class SharedGoals extends Live {
       vis: this.visOptions(f.vis, picked, (v) => this.setCForm({ vis: v })),
       error: f.error, save: () => this.saveChallenge(),
       isEdit, isCreate: !isEdit, heading: isEdit ? 'Edit challenge' : 'New challenge', saveLabel: isEdit ? 'Save changes' : 'Create challenge', tplDisplay: isEdit ? 'none' : 'flex',
-      startLocked: started, editNote: started ? 'Already running: start date and type are fixed. Removing a task removes its ticks.' : '',
+      startLocked: started, editNote: started ? (mode === 'tasks' ? 'Already running: start date and type are fixed. Removing a task removes its ticks.' : 'Already running: the start date and scoring are fixed.') : '',
       del: () => { if (!this.state.cform.confirmDelete) { this.setCForm({ confirmDelete: true }); return; } const id = ec.id; this.setState((st) => ({ challenges: st.challenges.filter((x) => x.id !== id), chConfirm: null, stack: [{ s: 'goals' }], sheet: null, cform: this.blankCForm(st.settings.goalsVis) })); this.toast('Challenge deleted'); },
       delLabel: f.confirmDelete ? 'Tap again to delete' : 'Delete challenge', delBg: f.confirmDelete ? '#B3261E' : '#FFFFFF', delFg: f.confirmDelete ? '#FFFFFF' : '#B3261E'
     };
@@ -1966,12 +2026,12 @@ class SharedGoals extends Live {
       const c = s.challenges.find((x) => x.id === C.cid);
       if (!c) return off;
       const cc = this.col(c.color), info = this.chInfo(c), pct = Math.min(1, info.dayN / c.days);
-      const board = info.ranked.map((p, i) => ({ pos: String(i + 1), av: p.av, name: p.name, pts: p.score + ' pts', weight: p.id === 'me' ? 700 : 500, bg: p.id === 'me' ? cc.t : '#FCF5F7' }));
+      const board = info.ranked.map((p) => ({ pos: String(p.place), av: p.av, name: p.name, pts: this.chScore(c, p.score), weight: p.id === 'me' ? 700 : 500, bg: p.id === 'me' ? cc.t : '#FCF5F7' }));
       const teamPct = Math.round(info.people.reduce((a, p) => a + Math.min(1, p.score / info.possible), 0) / info.people.length * 100);
       vm = { bg: cc.c, color: cc.c, iconD: this.icon(c.icon), eyebrow: c.title, heading: 'You’re halfway!', headSize: '32px',
         title: info.daysLeft + (info.daysLeft === 1 ? ' day to go' : ' days to go'),
         isRing: true, noCollage: false, ringOffset: (351.86 * (1 - pct)).toFixed(2), ringBig: 'Day ' + info.dayN, ringSmall: 'of ' + c.days,
-        stats: c.competitive ? [{ k: 'Your points', v: String(info.my) }, { k: 'Place', v: this.ordinal(info.rank) + ' of ' + info.people.length }] : [{ k: 'Your tasks', v: String(info.my) }, { k: 'Done together', v: teamPct + '%' }],
+        stats: c.competitive ? [{ k: info.mode === 'total' ? 'Your ' + c.unit : info.mode === 'count' ? 'Your days' : 'Your points', v: this.chBig(info.my) }, { k: 'Place', v: this.ordinal(info.rank) + ' of ' + info.people.length }] : [{ k: 'Your tasks', v: String(info.my) }, { k: 'Done together', v: teamPct + '%' }],
         board: c.competitive ? board : [], hasBoard: c.competitive,
         primaryLabel: 'See the challenge', primary: () => { this.setState({ celebrate: null }); if (!(this.state.stack[this.state.stack.length - 1].s === 'challenge')) this.go('challenge', c.id); }, closeLabel: 'Keep going' };
     } else if (C.kind === 'day') {
@@ -2131,16 +2191,18 @@ class SharedGoals extends Live {
       const info = this.chInfo(c), cc = this.col(c.color);
       const dIdx = Math.floor((utc(d) - this.tsOf(c.start)) / DAY) + 1;
       if (dIdx < 1 || dIdx > c.days || c.status === 'finished') return null;
+      const mode = this.chMode(c);
+      if (mode === 'count') return null;                 // nobody goes to the gym every day, so it isn't something left to do
       const future = utc(d) > todayTs;
       return { title: c.title + ' · Day ' + dIdx, items: c.items.map((it) => {
         const dateIso = iso(it.cadence === 'Weekly' && future ? TODAY : d);
         const log = this.chLogFor(c, it, iso(d) > iso(TODAY) ? iso(TODAY) : iso(d));
         const wkFuture = it.cadence === 'Weekly' ? weekStart(d) > todayTs : future;
         const done = !!log && !(it.cadence !== 'Weekly' && future);
-        return { isCheck: true, isTask: false, title: it.title, done, iconD: this.icon(c.icon), color: cc.c, tint: cc.t,
+        return { isCheck: true, isTask: false, title: mode === 'total' ? (done ? this.chScore(c, log.v || 0) : 'Add your ' + c.unit) : it.title, done, iconD: this.icon(c.icon), color: cc.c, tint: cc.t,
           sub: done ? (log.photo ? 'Done · photo added' : 'Done') : (wkFuture ? 'Upcoming' : (c.proof ? 'Photo needed' : (it.cadence === 'Weekly' ? 'Once this week' : c.title))),
           checked: done ? 'true' : 'false', disabled: wkFuture && !done, boxBg: done ? cc.c : '#FFFFFF', boxBorder: wkFuture && !done ? '#DCC4CE' : cc.c, cursor: wkFuture && !done ? 'default' : 'pointer',
-          strike: 'none', textColor: wkFuture && !done ? '#6E5560' : '#2B1E24', aria: (done ? 'Untick ' : 'Tick off ') + it.title,
+          strike: 'none', textColor: wkFuture && !done ? '#6E5560' : '#2B1E24', aria: mode === 'total' ? (done ? 'Change ' : 'Add ') + c.unit : (done ? 'Untick ' : 'Tick off ') + it.title,
           toggle: () => { if (!(wkFuture && !done)) this.toggleCItem(c.id, it.id, it.cadence === 'Weekly' ? (log ? log.date : iso(Math.min(d, TODAY))) : iso(Math.min(d, TODAY))); }, remove: () => {}, removeAria: '' };
       }) };
     };

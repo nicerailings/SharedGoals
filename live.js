@@ -128,7 +128,11 @@ class Live {
       if (c.halfSeen !== o.halfSeen || c.finSeen !== o.finSeen) this.send({ op: 'ch.flag', id: c.id, half: !!c.halfSeen, fin: !!c.finSeen }, 'flag' + c.id);
       const was = byId(o.logs), now = byId(c.logs);
       for (const l of o.logs) if (!now.has(l.id)) this.send({ op: 'ch.unlog', id: l.id });
-      for (const l of c.logs) if (!was.has(l.id)) this.send({ op: 'ch.log', cid: c.id, log: l });
+      for (const l of c.logs) {
+        const w = was.get(l.id);
+        if (!w) this.send({ op: 'ch.log', cid: c.id, log: l });
+        else if (w.v !== l.v || w.photo !== l.photo || w.note !== l.note) this.send({ op: 'ch.log', cid: c.id, log: l }, 'chlog' + l.id);      // a corrected number
+      }
     });
 
     compare('posts', (p) => this.send({ op: 'post.add', post: p }), (p) => { if (p.who === 'me') this.send({ op: 'post.del', id: p.id }); }, (p, o) => {
@@ -183,7 +187,7 @@ class Live {
       if (this.queue.length) this.flush(); else this.load(r.state);
     } catch (e) {
       this.sending = 0;
-      if (e.status === 401 && this._leaving) return;
+      if (!this.state.user || (e.status === 401 && this._leaving)) return;      // the account was deleted while this was saving
       if (e.status === 401) { this.toLogin('Sign in again to save your changes'); return; }
       if (e.status === 409) { location.reload(); return; }
       if (!this._offline) this.toast('Can’t save right now. It’ll retry');
