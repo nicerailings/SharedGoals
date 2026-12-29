@@ -12,8 +12,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts/fonts.css?v=4">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="fonts/fonts.css?v=5">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <div id="app"></div>
@@ -830,11 +830,19 @@
         <span style="width: 52px"></span>
       </div>
       <sc-if value="{{cf.startLocked}}"><div style="background: #F8E3EB; color: #7A2D4C; border-radius: 12px; padding: 10px 12px; font-size: 13px; flex-shrink: 0">{{cf.editNote}}</div></sc-if>
-      <div style="display: {{cf.tplDisplay}}; gap: 8px; flex-wrap: wrap; flex-shrink: 0">
-        <sc-for list="{{cf.templates}}" as="tp">
-          <button onClick="{{tp.pick}}" aria-pressed="{{tp.on}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid {{tp.border}}; background: {{tp.bg}}; color: #2B1E24; font: 600 13px Inter, sans-serif; cursor: pointer">{{tp.label}}</button>
-        </sc-for>
-      </div>
+      <sc-if value="{{cf.isCreate}}">
+        <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; margin: 0 -20px">
+          <span style="font-size: 13px; font-weight: 600; padding: 0 20px">Start from a template</span>
+          <div style="display: flex; gap: 8px; overflow-x: auto; padding: 2px 20px 4px; scrollbar-width: none">
+            <sc-for list="{{cf.templates}}" as="tp">
+              <button onClick="{{tp.pick}}" aria-pressed="{{tp.on}}" style="flex-shrink: 0; width: 116px; border-radius: 14px; border: 1.5px solid {{tp.border}}; background: {{tp.bg}}; padding: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; font-family: Inter, sans-serif; cursor: pointer">
+                <span style="width: 30px; height: 30px; border-radius: 9px; background: {{tp.tint}}; color: {{tp.color}}; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{tp.iconD}}"/></svg></span>
+                <span style="font-size: 13px; font-weight: 600; line-height: 1.25; color: #2B1E24">{{tp.title}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
       <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0">
         <button onClick="{{cf.openStyle}}" aria-label="Change colour and icon" style="position: relative; width: 52px; height: 52px; border-radius: 16px; border: none; background: {{cf.tint}}; color: {{cf.color}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; padding: 0"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{cf.iconD}}"/></svg><span style="position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 10px; background: {{cf.color}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #FCF5F7"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></span></button>
         <input type="text" value="{{cf.title}}" onChange="{{cf.setTitle}}" aria-label="Challenge name" placeholder="Name your challenge" maxlength="50" style="flex: 1; min-width: 0; height: 52px; border-radius: 12px; border: 1px solid #E7CCD7; background: #FFFFFF; padding: 0 14px; font: 600 17px Inter, sans-serif; color: #2B1E24">
@@ -1614,10 +1622,10 @@
   </div>
 </div>
 </template>
-<script src="config.js?v=4"></script>
-<script src="render.js?v=4"></script>
-<script src="live.js?v=4"></script>
-<script src="app.js?v=4"></script>
-<script src="start.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="render.js?v=5"></script>
+<script src="live.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script src="start.js?v=5"></script>
 </body>
 </html>

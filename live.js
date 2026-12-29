@@ -215,18 +215,23 @@ class Live {
     patch.goals = this.labelled(S.goals);
     this.state = Object.assign({}, this.state, patch);
     this.mark(); this._check = true;
-    this.finishChallenges(); this.remindMe();
+    this.remindMe();
     this.redraw();
     if (this._after) { const f = this._after; this._after = null; f(); }
+    this.finishChallenges();
   }
   labelled(goals) { return goals.map((g) => Object.assign({}, g, { entries: g.entries.map((e) => Object.assign({}, e, { d: this.labelFromIso(e.date) })) })); }
+  // Posts the result and shows it full screen, once per person. Waits for a quiet moment, then takes one challenge at a time.
   finishChallenges() {
-    const done = this.state.challenges.filter((c) => !c.finSeen && this.chInfo(c).ended);
+    const s = this.state, el = document.activeElement;
+    if (!s.user || s.sheet || s.celebrate || s.leaving || document.hidden || ['loading', 'login', 'profile', 'new', 'newChallenge'].includes(s.stack[s.stack.length - 1].s) || (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName))) return;
+    const done = s.challenges.filter((c) => !c.finSeen && this.chInfo(c).ended).slice(0, 1);
     if (!done.length) return;
     const posts = done.filter((c) => c.vis !== 'Only me' && c.logs.length).map((c) => { const i = this.chInfo(c);
       return { id: 'fin-' + c.id + '-' + this.state.user.id, who: 'me', challengeId: c.id, goalTitle: c.title, icon: i.won ? 'trophy' : c.icon, color: c.color, text: i.won ? 'won a challenge' : 'finished a challenge', achievement: i.won,
         stat: c.competitive ? this.ordinal(i.rank) + ' of ' + i.people.length : c.days + ' days', statLabel: c.title, at: Date.now(), cheers: 0, cheered: false, comments: [] }; });
     this.setState((s) => ({ challenges: s.challenges.map((c) => (done.includes(c) ? Object.assign({}, c, { finSeen: true }) : c)), posts: posts.concat(s.posts.filter((p) => !posts.some((q) => q.id === p.id))) }));
+    if (this.chInfo(done[0]).people.some((p) => p.score > 0)) this.celebrate({ kind: 'chEnd', cid: done[0].id });
   }
   remindMe() {
     const s = this.state, now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -241,8 +246,9 @@ class Live {
       this._day = this.today();
       this.collect();
       this.state = Object.assign({}, this.state, { goals: this.labelled(this.state.goals), todo: Object.assign({}, this.state.todo, { day: null }) });
-      this.mark(); this._check = true; this.finishChallenges(); this.redraw();
+      this.mark(); this._check = true; this.redraw();
     }
+    this.finishChallenges();
     this.remindMe();
     // Every 3 seconds while someone is using it, slower once they've stopped, never in the background.
     const quiet = Date.now() - (this._touched || 0), gap = quiet < 60000 ? 0 : quiet < 300000 ? 10000 : 30000;

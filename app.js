@@ -904,6 +904,8 @@ class SharedGoals extends Live {
       gym: { label: 'Gym visits', title: 'Gym challenge', icon: 'lift', color: 'indigo', days: '90', mode: 'count', what: 'Gym session', proof: false, competitive: true, items: [] },
       hard: { label: '75 Hard', title: '75 Hard', icon: 'flame', color: 'red', days: '75', proof: true, competitive: true,
         items: ['Workout, 45 minutes', 'Outdoor workout, 45 minutes', 'Drink 3 litres of water', 'Read 10 pages', 'Follow your diet, no alcohol', 'Progress photo'].map((t) => ({ title: t, cadence: 'Daily' })) },
+      soft: { label: '75 Soft', title: '75 Soft', icon: 'leaf', color: 'green', days: '75', proof: false, competitive: false,
+        items: ['Exercise 45 minutes, one easy day a week', 'Eat well, only drink alcohol socially', 'Drink 3 litres of water', 'Read 10 pages'].map((t) => ({ title: t, cadence: 'Daily' })) },
       reset: { label: '30-day reset', title: '30-day reset', icon: 'sun', color: 'teal', days: '30', proof: false, competitive: false,
         items: [{ title: '10,000 steps', cadence: 'Daily' }, { title: 'Stretch for 10 minutes', cadence: 'Daily' }, { title: 'In bed by 11pm', cadence: 'Daily' }, { title: 'Cook something new', cadence: 'Weekly' }] },
       blank: { label: 'Start blank', title: '', icon: 'flame', color: 'red', days: '30', proof: false, competitive: false, items: [{ title: '', cadence: 'Daily' }] }
@@ -1105,6 +1107,14 @@ class SharedGoals extends Live {
     return { chips, date: dateIso, min: minIso, max: maxIso, otherLabel: other ? this.WD[new Date(this.tsOf(dateIso)).getUTCDay()] + ' ' + this.shortDate(dateIso) : 'Earlier',
       otherBg: other ? '#2B1E24' : '#FFFFFF', otherFg: other ? '#FFFFFF' : '#2B1E24', otherBorder: other ? '#2B1E24' : '#E7CCD7',
       setDate: (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '') || isNaN(this.tsOf(v)) || this.tsOf(v) > this.tsOf(maxIso) || this.tsOf(v) < this.tsOf(minIso)) return; onPick(v); } };
+  }
+  // How it ended, in words. Used by the full-screen result and the challenge page.
+  chResult(c, info) {
+    const R = info.ranked, points = (n) => (info.mode === 'tasks' ? n + (n === 1 ? ' point' : ' points') : this.chScore(c, n)), first = R.filter((p) => p.place === 1).map((p) => p.name);
+    if (!R[0].score) return { heading: 'All finished', sub: 'Nobody scored this time' };
+    if (R.length === 1) return { heading: 'You finished!', sub: 'With ' + points(info.my) };
+    if (info.rank === 1) return { heading: info.tied ? 'You tied for 1st!' : 'You won!', sub: 'Top of ' + R.length + ' with ' + points(info.my) };
+    return { heading: 'You came ' + this.ordinal(info.rank), sub: first.join(' and ') + (first.length > 1 ? ' tied for 1st with ' : ' won with ') + points(R[0].score) };
   }
   chToday(c, info) {
     const l = this.chLogFor(c, c.items[0], this.today());
@@ -1929,13 +1939,13 @@ class SharedGoals extends Live {
       fin.hasCollage = allPh.length > 0;
       fin.openGallery = () => this.setState({ chTab: 'photos', chWho: 'all' });
       if (c.competitive) {
-        const points = (n) => (single ? this.chScore(c, n) : n + ' points');
+        const result = this.chResult(c, info);
         const R = info.ranked, top = [R[1], R[0], R[2]].filter(Boolean), H = { 1: '96px', 2: '70px', 3: '50px' };
         fin.podium = top.map((p) => { const pos = p.place; return { av: p.av, name: p.name, pts: isTotal ? this.chBig(p.score) : this.chScore(c, p.score), pos: String(pos), h: H[pos], crown: pos === 1, weight: p.id === 'me' ? 700 : 500,
           bg: pos === 1 ? cc.c : (pos === 2 ? '#B9A2AD' : '#D9C3CC'), ring: p.id === 'me' ? cc.c : '#FFFFFF' }; });
         fin.hasPodium = true;
-        Object.assign(fin, { eyebrow: 'Challenge finished · ' + this.shortDate(endIso), heading: !R[0].score ? 'All finished' : info.rank === 1 ? (info.tied ? 'You tied for 1st!' : 'You won!') : 'You came ' + this.ordinal(info.rank),
-          sub: !R[0].score ? 'Nobody scored this time' : info.rank === 1 ? 'Top of ' + R.length + ' with ' + points(info.my) : (R.filter((p) => p.place === 1).map((p) => p.name).join(' and ') + (R[1].place === 1 ? ' tied for 1st with ' : ' won with ') + points(R[0].score)),
+        Object.assign(fin, { eyebrow: 'Challenge finished · ' + this.shortDate(endIso), heading: result.heading,
+          sub: result.sub,
           stats: isTotal ? [{ n: this.chBig(Math.max(0, ...c.logs.map((l) => l.v || 0))), label: 'Your best day' }, { n: this.chNum(Math.round(info.my / c.days)), label: 'Your daily average' }, { n: String(c.logs.length), label: 'Days added' }]
             : single ? [{ n: String(info.my), label: 'Your days' }, { n: this.chNum(Math.round(info.my / (c.days / 7) * 10) / 10), label: 'Your days a week' }, { n: String(allPh.length), label: 'Photos' }]
             : [{ n: String(info.my), label: 'Your points' }, { n: String(perfectDays), label: 'Perfect days' }, { n: String(allPh.length), label: 'Photos' }] });
@@ -1980,8 +1990,8 @@ class SharedGoals extends Live {
     const picked = Object.keys(f.members).some((k) => f.members[k]) || (!!ec && (ec.members.length + (ec.invited || []).length) > 0);
     return {
       title: f.title, setTitle: (e) => this.setCForm({ title: e.target.value }), iconD: this.icon(f.icon), color: fc.c, tint: fc.t,
-      templates: Object.keys(T).map((k) => ({ label: T[k].label, on: f.template === k ? 'true' : 'false', bg: f.template === k ? fc.t : '#FFFFFF', border: f.template === k ? fc.c : '#E7CCD7',
-        pick: () => this.setCForm({ template: k, title: T[k].title, icon: T[k].icon, color: T[k].color, days: T[k].days, proof: T[k].proof, competitive: T[k].competitive, mode: T[k].mode || 'tasks', what: T[k].what || '', unit: T[k].unit || '', items: (T[k].items.length ? T[k].items : [{ title: '', cadence: 'Daily' }]).map((it, i) => ({ id: 't' + k + i, title: it.title, cadence: it.cadence })) }) })),
+      templates: Object.keys(T).map((k) => { const c0 = this.col(T[k].color), on = f.template === k; return { title: T[k].label, iconD: this.icon(k === 'blank' ? 'pen' : T[k].icon), color: c0.c, tint: c0.t, on: on ? 'true' : 'false', bg: on ? c0.t : '#FFFFFF', border: on ? c0.c : '#F0DCE3',
+        pick: () => this.setCForm({ template: k, title: T[k].title, icon: T[k].icon, color: T[k].color, days: T[k].days, proof: T[k].proof, competitive: T[k].competitive, mode: T[k].mode || 'tasks', what: T[k].what || '', unit: T[k].unit || '', items: (T[k].items.length ? T[k].items : [{ title: '', cadence: 'Daily' }]).map((it, i) => ({ id: 't' + k + i, title: it.title, cadence: it.cadence })) }) }; }),
       modes: [['tasks', 'Tasks'], ['count', 'Most days'], ['total', 'Highest total']].map(([k, l]) => ({ label: l, on: mode === k ? 'true' : 'false', disabled: started && mode !== k, bg: mode === k ? '#FFFFFF' : 'transparent', fg: started && mode !== k ? '#B9A2AD' : '#2B1E24', pick: () => { if (!started) this.setCForm({ mode: k }); } })),
       modeHelp: { tasks: 'Tick off a list of tasks.', count: 'Tick each day you do it. Most days wins.', total: 'Add a number each day. Highest total wins.' }[mode],
       isTasks: mode === 'tasks', isSingle: mode !== 'tasks', whatLabel: mode === 'total' ? 'What are you adding up?' : 'What counts?', whatPh: mode === 'total' ? 'e.g. steps, km or pages' : 'e.g. Gym session', whatMax: mode === 'total' ? 16 : 50,
@@ -2008,7 +2018,7 @@ class SharedGoals extends Live {
           toggle: () => { if (had) return; const m = Object.assign({}, this.state.cform.members, { [id]: !this.state.cform.members[id] }); const any = Object.keys(m).some((k) => m[k]); this.setCForm(Object.assign({ members: m }, any && this.state.cform.vis === 'Only me' ? { vis: 'Members' } : {})); } }; }),
       vis: this.visOptions(f.vis, picked, (v) => this.setCForm({ vis: v })),
       error: f.error, save: () => this.saveChallenge(),
-      isEdit, isCreate: !isEdit, heading: isEdit ? 'Edit challenge' : 'New challenge', saveLabel: isEdit ? 'Save changes' : 'Create challenge', tplDisplay: isEdit ? 'none' : 'flex',
+      isEdit, isCreate: !isEdit, heading: isEdit ? 'Edit challenge' : 'New challenge', saveLabel: isEdit ? 'Save changes' : 'Create challenge',
       startLocked: started, editNote: started ? (mode === 'tasks' ? 'Already running: start date and type are fixed. Removing a task removes its ticks.' : 'Already running: the start date and scoring are fixed.') : '',
       del: () => { if (!this.state.cform.confirmDelete) { this.setCForm({ confirmDelete: true }); return; } const id = ec.id; this.setState((st) => ({ challenges: st.challenges.filter((x) => x.id !== id), chConfirm: null, stack: [{ s: 'goals' }], sheet: null, cform: this.blankCForm(st.settings.goalsVis) })); this.toast('Challenge deleted'); },
       delLabel: f.confirmDelete ? 'Tap again to delete' : 'Delete challenge', delBg: f.confirmDelete ? '#B3261E' : '#FFFFFF', delFg: f.confirmDelete ? '#FFFFFF' : '#B3261E'
@@ -2034,6 +2044,17 @@ class SharedGoals extends Live {
         stats: c.competitive ? [{ k: info.mode === 'total' ? 'Your ' + c.unit : info.mode === 'count' ? 'Your days' : 'Your points', v: this.chBig(info.my) }, { k: 'Place', v: this.ordinal(info.rank) + ' of ' + info.people.length }] : [{ k: 'Your tasks', v: String(info.my) }, { k: 'Done together', v: teamPct + '%' }],
         board: c.competitive ? board : [], hasBoard: c.competitive,
         primaryLabel: 'See the challenge', primary: () => { this.setState({ celebrate: null }); if (!(this.state.stack[this.state.stack.length - 1].s === 'challenge')) this.go('challenge', c.id); }, closeLabel: 'Keep going' };
+    } else if (C.kind === 'chEnd') {
+      const c = s.challenges.find((x) => x.id === C.cid);
+      if (!c) return off;
+      const cc = this.col(c.color), info = this.chInfo(c), R = this.chResult(c, info), pct = (n) => Math.round(Math.min(1, n / info.possible) * 100) + '%', alone = info.people.length === 1;
+      const team = info.people.reduce((a, p) => a + Math.min(1, p.score / info.possible), 0) / info.people.length;
+      const pics = c.competitive ? [] : this.chPhotoList(c).map((x) => ({ src: x.photo, alt: 'Challenge photo' }));
+      vm = { bg: cc.c, color: cc.c, iconD: c.competitive && info.won ? this.ICONS.trophy : this.icon(c.icon), eyebrow: 'Challenge finished', headSize: '32px', plain: c.competitive && !info.won && !alone,
+        heading: c.competitive ? R.heading : alone ? 'You finished!' : 'You did it together!', title: c.title + (c.competitive && alone ? ' · ' + R.sub : ''),
+        stats: c.competitive ? [] : (alone ? [] : [{ k: 'Done together', v: Math.round(team * 100) + '%' }]).concat([{ k: 'Done by you', v: pct(info.my) }]), collage: this.collage(pics), hasCollage: pics.length > 0, noCollage: !pics.length,
+        board: c.competitive && !alone ? info.ranked.slice(0, 5).map((p) => ({ pos: String(p.place), av: p.av, name: p.name, pts: this.chScore(c, p.score), weight: p.id === 'me' ? 700 : 500, bg: p.id === 'me' ? cc.t : '#FCF5F7' })) : [], hasBoard: c.competitive && !alone,
+        primaryLabel: 'See the full results', primary: () => { this.setState({ celebrate: null }); const top = this.state.stack[this.state.stack.length - 1]; if (!(top.s === 'challenge' && top.id === c.id)) this.go('challenge', c.id); }, closeLabel: 'Done' };
     } else if (C.kind === 'day') {
       const c = s.challenges.find((x) => x.id === C.cid);
       if (!c) return off;
@@ -2080,7 +2101,7 @@ class SharedGoals extends Live {
       confetti.push({ x: Math.round(rnd() * 380) + 'px', y: Math.round(rnd() * 830) + 'px', w: w + 'px', h: h + 'px', r: round ? '50%' : '2px', c: brights[i % brights.length], rot: rot + 'deg', rotN: String(rot) });
     }
     vm.closeBorder = vm.asking ? '#E7CCD7' : 'transparent';
-    return Object.assign(off, vm, { show: true, confetti, hasStats: vm.stats.length > 0, hasPrimary: !!vm.primaryLabel, close: vm.closeFn || close,
+    return Object.assign(off, vm, { show: true, confetti: vm.plain ? [] : confetti, hasStats: vm.stats.length > 0, hasPrimary: !!vm.primaryLabel, close: vm.closeFn || close,
       setRef: (el) => { this._confetti = el; }, setCard: (el) => { this._celCard = el; } });
   }
 
